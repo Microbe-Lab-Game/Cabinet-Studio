@@ -263,7 +263,6 @@ function renderAll() {
   }
 }
 
-
 renderSidebar();
 renderAll();
 
@@ -330,8 +329,11 @@ tabContent.addEventListener("input", e => {
       ? Number(t.value)
       : t.value;
     if (k === "unitType") {
-      u.construction = UNIT_TYPE_META[u.unitType].suggestedConstruction;
+      const meta = UNIT_TYPE_META[u.unitType];
+      u.construction = meta.suggestedConstruction;
+      u.height = meta.defaultHeight || 720;
       if (u.unitType === "sink_base" || u.unitType === "belfast_sink") u.shelfCount = 0;
+      if (u.unitType === "tall_pantry" && u.shelfCount < 3) u.shelfCount = 4;
     }
     renderAll();
   }
