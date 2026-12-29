@@ -181,27 +181,54 @@ function renderActiveTab(calc) {
     `;
   } else if (state.activeTab === "nesting") {
     const nested = runSheetNesting(calc.parts, state.rules.sawKerf);
-    tabContent.innerHTML = nested.map(g => `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-          <strong>${g.key}</strong>
-          <span class="badge">${g.sheets.length} sheet(s) &bull; ${g.wastePct.toFixed(1)}% waste</span>
-        </div>
-        ${g.sheets.map((s, idx) => `
-          <div class="sheet-box">
-            <div style="font-size:11px;color:#475569;margin-bottom:4px;">Sheet ${idx + 1} (${g.material.sheetLength}×${g.material.sheetWidth}mm)</div>
-            <svg viewBox="0 0 ${g.material.sheetLength} ${g.material.sheetWidth}" style="width:100%;max-height:240px;background:#ffffff;border:1px solid #cbd5e1;">
-              ${s.placements.map(p => `
-                <g>
-                  <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
-                  <text x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" fill="#0f172a" font-size="38" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
-                </g>
-              `).join("")}
-            </svg>
+    tabContent.innerHTML = nested.map(g => {
+      const sL = g.material.sheetLength;
+      const sW = g.material.sheetWidth;
+      const padLeft = 170, padTop = 120, padRight = 40, padBottom = 40;
+      const vbW = sL + padLeft + padRight;
+      const vbH = sW + padTop + padBottom;
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>${g.key} &mdash; Sheet: ${sL} × ${sW} mm</strong>
+            <span class="badge">${g.sheets.length} sheet(s) &bull; ${g.wastePct.toFixed(1)}% waste</span>
           </div>
-        `).join("")}
-      </div>
-    `).join("");
+          ${g.sheets.map((s, idx) => `
+            <div class="sheet-box">
+              <div style="font-size:11px;color:#475569;margin-bottom:4px;">Sheet ${idx + 1} &bull; Full stock: ${sL} × ${sW} mm (shaded area = remaining offcut)</div>
+              <svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;max-height:300px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;">
+                <!-- Top dimension line (Length) -->
+                <line x1="${padLeft}" y1="55" x2="${padLeft + sL}" y2="55" stroke="#475569" stroke-width="4" />
+                <line x1="${padLeft}" y1="35" x2="${padLeft}" y2="75" stroke="#475569" stroke-width="4" />
+                <line x1="${padLeft + sL}" y1="35" x2="${padLeft + sL}" y2="75" stroke="#475569" stroke-width="4" />
+                <text x="${padLeft + sL / 2}" y="42" fill="#0f172a" font-size="46" font-weight="600" text-anchor="middle">${sL} mm</text>
+
+                <!-- Left dimension line (Width) -->
+                <line x1="85" y1="${padTop}" x2="85" y2="${padTop + sW}" stroke="#475569" stroke-width="4" />
+                <line x1="65" y1="${padTop}" x2="105" y2="${padTop}" stroke="#475569" stroke-width="4" />
+                <line x1="65" y1="${padTop + sW}" x2="105" y2="${padTop + sW}" stroke="#475569" stroke-width="4" />
+                <text x="68" y="${padTop + sW / 2}" fill="#0f172a" font-size="46" font-weight="600" text-anchor="middle" transform="rotate(-90 68 ${padTop + sW / 2})">${sW} mm</text>
+
+                <!-- Full sheet boundary (uncut/waste area) -->
+                <rect x="${padLeft}" y="${padTop}" width="${sL}" height="${sW}" fill="#f1f5f9" stroke="#334155" stroke-width="6" />
+
+                <!-- Placed cut parts -->
+                ${s.placements.map(p => {
+                  const showDims = p.w > 180 && p.h > 95;
+                  return `
+                    <g>
+                      <rect x="${padLeft + p.x}" y="${padTop + p.y}" width="${p.w}" height="${p.h}" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
+                      <text x="${padLeft + p.x + p.w / 2}" y="${padTop + p.y + p.h / 2 - (showDims ? 16 : 0)}" fill="#0f172a" font-size="38" font-weight="600" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
+                      ${showDims ? `<text x="${padLeft + p.x + p.w / 2}" y="${padTop + p.y + p.h / 2 + 26}" fill="#0369a1" font-size="30" text-anchor="middle" dominant-baseline="middle">${p.w} × ${p.h}</text>` : ""}
+                    </g>
+                  `;
+                }).join("")}
+              </svg>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }).join("");
   } else if (state.activeTab === "hardware") {
     tabContent.innerHTML = `
       <div class="card">
@@ -310,7 +337,6 @@ tabContent.addEventListener("input", e => {
       ? Number(t.value)
       : t.value;
 
-    // Only rebuild the DOM when dropdowns change layout/defaults
     if (t.tagName === "SELECT") {
       if (k === "unitType") {
         const meta = UNIT_TYPE_META[u.unitType] || UNIT_TYPE_META.base_cupboard;
@@ -322,7 +348,6 @@ tabContent.addEventListener("input", e => {
       }
       renderAll();
     } else {
-      // Keep CSV exports updated without interrupting typing/cursor position
       const calc = calculateProject(state);
       document.getElementById("btnExportCutCsv").onclick = () => exportCutListCsv(calc);
       document.getElementById("btnExportBomCsv").onclick = () => exportBomCsv(calc);
