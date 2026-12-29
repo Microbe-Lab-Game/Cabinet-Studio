@@ -3,48 +3,56 @@ export const UNIT_TYPE_META = {
     label: "Base Cupboard",
     suggestedConstruction: "full_height_sides",
     defaultHeight: 720,
+    defaultDepth: 560,
     hint: "Suggested: Full-height sides (pairs cleanly with adjustable feet)."
   },
   wall_cabinet: {
     label: "Wall Cabinet",
     suggestedConstruction: "full_height_sides",
     defaultHeight: 720,
+    defaultDepth: 300,
     hint: "Suggested: Full-height sides (hides bottom seam and supports hanging brackets)."
   },
   drawer_bank: {
     label: "Drawer Bank",
     suggestedConstruction: "full_height_sides",
     defaultHeight: 720,
+    defaultDepth: 560,
     hint: "Suggested: Full-height sides (switch to full-width bottom if sitting on a solid plinth)."
   },
   drawer_plus_cupboard: {
     label: "Drawer + Cupboard",
     suggestedConstruction: "full_height_sides",
     defaultHeight: 720,
+    defaultDepth: 560,
     hint: "Suggested: Full-height sides for standard base runs."
   },
   tall_pantry: {
     label: "Tall / Pantry / Larder",
     suggestedConstruction: "full_width_bottom",
     defaultHeight: 2150,
+    defaultDepth: 560,
     hint: "Suggested: Full-width bottom (transfers vertical load straight down through the sides)."
   },
   appliance_housing: {
     label: "Appliance Housing",
     suggestedConstruction: "full_width_bottom",
     defaultHeight: 2150,
+    defaultDepth: 560,
     hint: "Suggested: Full-width bottom (best for heavy static oven/fridge loads)."
   },
   sink_base: {
     label: "Sink Base (Inset / Undermount)",
     suggestedConstruction: "full_height_sides",
     defaultHeight: 720,
+    defaultDepth: 560,
     hint: "Suggested: Full-height sides. Open back, vertical front apron rail & no shelves for basin/plumbing."
   },
   belfast_sink: {
     label: "Belfast / Apron-Front Sink",
     suggestedConstruction: "full_width_bottom",
     defaultHeight: 720,
+    defaultDepth: 560,
     hint: "Suggested: Full-width bottom. Solid load-bearing support deck below ceramic basin (~250mm sink height)."
   }
 };
