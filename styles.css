@@ -292,3 +292,14 @@ th {
   border: 1px solid #e2e8f0;
   border-radius: 4px;
 }
+.unit-sheet {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+}
