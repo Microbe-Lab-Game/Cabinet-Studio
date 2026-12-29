@@ -1,4 +1,4 @@
-export function renderWireframe(canvas, state, rotY, rotX) {
+export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, panY = 0) {
   const ctx = canvas.getContext("2d");
   const W = canvas.width = canvas.clientWidth;
   const H = canvas.height = canvas.clientHeight;
@@ -25,11 +25,16 @@ export function renderWireframe(canvas, state, rotY, rotX) {
 
   for (const u of units) {
     const repeats = state.viewMode === "single" ? 1 : Math.max(1, u.qty);
+    const isSink = u.unitType === "sink_base";
+    const isBelfast = u.unitType === "belfast_sink";
+    const belfastSinkH = isBelfast ? 250 : 0;
+    const effectiveH = isBelfast ? u.height - belfastSinkH : u.height;
+
     for (let q = 0; q < repeats; q++) {
       const x0 = offsetX;
       const internalW = u.width - 2 * tC;
       const usableDepth = u.depth - rules.serviceVoid - tB;
-      const sideH = u.construction === "full_height_sides" ? u.height : u.height - tC;
+      const sideH = u.construction === "full_height_sides" ? effectiveH : effectiveH - tC;
       const sideY = u.construction === "full_height_sides" ? 0 : tC;
       const bottomW = u.construction === "full_height_sides" ? internalW : u.width;
       const bottomX = u.construction === "full_height_sides" ? x0 + tC : x0;
@@ -38,23 +43,35 @@ export function renderWireframe(canvas, state, rotY, rotX) {
       addBox(x0, sideY, 0, tC, sideH, u.depth, "#f8fafc", "#334155");
       addBox(x0 + u.width - tC, sideY, 0, tC, sideH, u.depth, "#f8fafc", "#334155");
 
-      // Bottom panel (shifted forward by service void)
+      // Bottom panel
       addBox(bottomX, 0, rules.serviceVoid + tB, bottomW, tC, usableDepth, "#f1f5f9", "#334155");
 
-      // Back panel
-      addBox(x0 + tC, 0, rules.serviceVoid, internalW, u.height, tB, "#e2e8f0", "#475569");
+      // Back panel (omitted on sink units)
+      if (!isSink && !isBelfast) {
+        addBox(x0 + tC, 0, rules.serviceVoid, internalW, u.height, tB, "#e2e8f0", "#475569");
+      }
 
-      // Top stretchers (Front + Rear)
-      addBox(x0 + tC, u.height - tC, u.depth - rules.topStretcherWidth, internalW, tC, rules.topStretcherWidth, "#f1f5f9", "#334155");
-      addBox(x0 + tC, u.height - tC, rules.serviceVoid + tB, internalW, tC, rules.topStretcherWidth, "#f1f5f9", "#334155");
+      // Top stretchers / Belfast support deck
+      if (isBelfast) {
+        addBox(x0, effectiveH - tC, rules.serviceVoid + tB, u.width, tC, usableDepth, "#e2e8f0", "#0f172a");
+        // Ceramic basin silhouette sitting on deck
+        addBox(x0 + 10, effectiveH, rules.serviceVoid + tB, u.width - 20, belfastSinkH, u.depth - rules.serviceVoid - tB + 35, "#ffffff", "#64748b");
+      } else if (isSink) {
+        // Vertical front apron rail + flat rear tie
+        addBox(x0 + tC, u.height - rules.topStretcherWidth, u.depth - tC, internalW, rules.topStretcherWidth, tC, "#f1f5f9", "#334155");
+        addBox(x0 + tC, u.height - tC, rules.serviceVoid + tB, internalW, tC, rules.topStretcherWidth, "#f1f5f9", "#334155");
+      } else {
+        addBox(x0 + tC, u.height - tC, u.depth - rules.topStretcherWidth, internalW, tC, rules.topStretcherWidth, "#f1f5f9", "#334155");
+        addBox(x0 + tC, u.height - tC, rules.serviceVoid + tB, internalW, tC, rules.topStretcherWidth, "#f1f5f9", "#334155");
+      }
 
       const hasDrawers = u.drawerCount > 0;
       const hasDoors = u.doorCount > 0;
-      const drwZoneH = hasDrawers ? (hasDoors ? Math.round(u.height * 0.25) : u.height) : 0;
-      const doorZoneH = hasDoors ? u.height - drwZoneH : 0;
+      const drwZoneH = hasDrawers ? (hasDoors ? Math.round(effectiveH * 0.25) : effectiveH) : 0;
+      const doorZoneH = hasDoors ? effectiveH - drwZoneH : 0;
 
-      // Adjustable shelves
-      if (u.shelfCount > 0 && doorZoneH > 0) {
+      // Adjustable shelves (flush to back panel, set back at front)
+      if (!isSink && !isBelfast && u.shelfCount > 0 && doorZoneH > 0) {
         const shelfW = internalW - 2;
         const shelfD = usableDepth - rules.shelfSetback;
         for (let s = 1; s <= u.shelfCount; s++) {
@@ -63,7 +80,7 @@ export function renderWireframe(canvas, state, rotY, rotX) {
         }
       }
 
-      // Shaker Doors (stiles, rails, recessed centre panel) pivoting OUTWARD (+Z)
+      // Shaker Doors
       if (hasDoors) {
         const count = u.doorCount === 2 ? 2 : 1;
         const dw = count === 2
@@ -83,21 +100,18 @@ export function renderWireframe(canvas, state, rotY, rotX) {
           const pivotX = isLeft ? dx : dx + dw;
           const pivot = { x: pivotX, z: u.depth, angle: isLeft ? angle : -angle };
 
-          // Left & Right stiles
           addBox(dx, dy, u.depth, stW, dh, tF, "#ffffff", "#0284c7", pivot);
           addBox(dx + dw - stW, dy, u.depth, stW, dh, tF, "#ffffff", "#0284c7", pivot);
-          // Bottom & Top rails
           addBox(dx + stW, dy, u.depth, dw - 2 * stW, rlW, tF, "#ffffff", "#0284c7", pivot);
           addBox(dx + stW, dy + dh - rlW, u.depth, dw - 2 * stW, rlW, tF, "#ffffff", "#0284c7", pivot);
-          // Recessed centre panel
           addBox(dx + stW, dy + rlW, u.depth + (tF - tP) / 2, dw - 2 * stW, dh - 2 * rlW, tP, "#e0f2fe", "#0369a1", pivot);
         }
       }
 
-      // Drawers (full box + front) sliding outward (+Z)
+      // Drawers (false front stays fixed on sink_base)
       if (hasDrawers) {
         const eachH = drwZoneH / u.drawerCount;
-        const slideOut = open * Math.min(320, usableDepth * 0.65);
+        const slideOut = isSink ? 0 : open * Math.min(320, usableDepth * 0.65);
         const boxOuterW = internalW - 2 * rules.slideClearancePerSide;
         const boxD = Math.max(150, usableDepth - 40);
         const boxH = Math.max(70, eachH - 55);
@@ -105,17 +119,15 @@ export function renderWireframe(canvas, state, rotY, rotX) {
         for (let i = 0; i < u.drawerCount; i++) {
           const dy = doorZoneH + i * eachH + rules.doorReveal;
           const frontZ = u.depth + slideOut;
-          const bx = x0 + tC + rules.slideClearancePerSide;
-          const by = dy + 12;
-          const bz = frontZ - boxD;
-
-          // Drawer box (sides, back, bottom)
-          addBox(bx, by, bz, tD, boxH, boxD, "#fef3c7", "#92400e");
-          addBox(bx + boxOuterW - tD, by, bz, tD, boxH, boxD, "#fef3c7", "#92400e");
-          addBox(bx + tD, by, bz, boxOuterW - 2 * tD, boxH, tD, "#fef3c7", "#92400e");
-          addBox(bx + tD, by, bz + tD, boxOuterW - 2 * tD, tB, boxD - tD, "#fffbeb", "#b45309");
-
-          // Drawer front
+          if (!isSink) {
+            const bx = x0 + tC + rules.slideClearancePerSide;
+            const by = dy + 12;
+            const bz = frontZ - boxD;
+            addBox(bx, by, bz, tD, boxH, boxD, "#fef3c7", "#92400e");
+            addBox(bx + boxOuterW - tD, by, bz, tD, boxH, boxD, "#fef3c7", "#92400e");
+            addBox(bx + tD, by, bz, boxOuterW - 2 * tD, boxH, tD, "#fef3c7", "#92400e");
+            addBox(bx + tD, by, bz + tD, boxOuterW - 2 * tD, tB, boxD - tD, "#fffbeb", "#b45309");
+          }
           addBox(x0 + rules.doorReveal, dy, frontZ, u.width - 2 * rules.doorReveal, eachH - 2 * rules.doorReveal, tF, "#ffffff", "#d97706");
         }
       }
@@ -127,7 +139,7 @@ export function renderWireframe(canvas, state, rotY, rotX) {
   const centerX = Math.max(0, (offsetX - gap) / 2);
   const centerY = 360;
   const centerZ = 280;
-  const scale = Math.min(W, H) / Math.max(920, offsetX + 260);
+  const scale = (Math.min(W, H) / Math.max(920, offsetX + 260)) * zoom;
 
   function transform(px, py, pz, pivot) {
     let x = px, y = py, z = pz;
@@ -146,20 +158,15 @@ export function renderWireframe(canvas, state, rotY, rotX) {
     const z2 = y * sx + z1 * cx;
     const persp = 1800 / (1800 - z2);
     return {
-      sx: W / 2 + x1 * scale * persp,
-      sy: H / 2 - y2 * scale * persp,
+      sx: W / 2 + panX + x1 * scale * persp,
+      sy: H / 2 + panY - y2 * scale * persp,
       z: z2
     };
   }
 
-  // Build faces for hidden-line painter's sorting
   const faceDefs = [
-    [0, 1, 2, 3], // back
-    [4, 5, 6, 7], // front
-    [0, 1, 5, 4], // bottom
-    [2, 3, 7, 6], // top
-    [0, 3, 7, 4], // left
-    [1, 2, 6, 5]  // right
+    [0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4],
+    [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]
   ];
 
   const faces = [];
@@ -171,16 +178,10 @@ export function renderWireframe(canvas, state, rotY, rotX) {
 
     for (const idx of faceDefs) {
       const avgZ = (corners[idx[0]].z + corners[idx[1]].z + corners[idx[2]].z + corners[idx[3]].z) / 4;
-      faces.push({
-        pts: idx.map(i => corners[i]),
-        avgZ,
-        fill: b.fill,
-        stroke: b.stroke
-      });
+      faces.push({ pts: idx.map(i => corners[i]), avgZ, fill: b.fill, stroke: b.stroke });
     }
   }
 
-  // Sort back-to-front so closer panels hide lines behind them
   faces.sort((a, b) => a.avgZ - b.avgZ);
 
   ctx.lineJoin = "round";
