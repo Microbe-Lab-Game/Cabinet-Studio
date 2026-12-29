@@ -98,7 +98,7 @@ export function createDefaultState() {
       cupSetback: 21.5
     },
     materials: {
-      carcass: { id: "carcass", role: "Carcass", name: "22mm Birch Ply", thickness: 22, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 },
+      carcass: { id: "carcass", role: "Carcass", name: "18mm Birch Ply", thickness: 18, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 },
       back: { id: "back", role: "Back Panel", name: "9mm Ply", thickness: 9, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
       frame: { id: "frame", role: "Door Stiles/Rails", name: "18mm MDF", thickness: 18, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
       panel: { id: "panel", role: "Door Centre Panel", name: "9mm Ply", thickness: 9, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
