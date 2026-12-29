@@ -1,4 +1,4 @@
-import { UNIT_TYPE_META, AVAILABLE_TOOLS, createDefaultState } from "./config.js";
+import { UNIT_TYPE_META, AVAILABLE_TOOLS, DOMINO_SIZES, createDefaultState } from "./config.js";
 import { calculateProject } from "./engine.js";
 import { runSheetNesting } from "./nest.js";
 import { buildAssemblyGuide } from "./guide.js";
@@ -54,6 +54,19 @@ function renderSidebar() {
         <input type="checkbox" data-tool="${t.id}" ${state.tools.includes(t.id) ? "checked" : ""}> ${t.label}
       </label>
     `).join("")}
+
+    ${state.tools.includes("domino_joiner") ? `
+      <div style="margin:6px 0 0 18px;padding:6px 8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;">
+        <div style="font-size:10px;text-transform:uppercase;color:#64748b;margin-bottom:4px;font-weight:600;">Owned Domino Tenons / Bits</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+          ${DOMINO_SIZES.map(d => `
+            <label class="chk">
+              <input type="checkbox" data-domino="${d.id}" ${(state.dominoSizes || []).includes(d.id) ? "checked" : ""}> ${d.label}
+            </label>
+          `).join("")}
+        </div>
+      </div>
+    ` : ""}
   `;
 }
 
@@ -197,22 +210,18 @@ function renderActiveTab(calc) {
             <div class="sheet-box">
               <div style="font-size:11px;color:#475569;margin-bottom:4px;">Sheet ${idx + 1} &bull; Full stock: ${sL} × ${sW} mm (shaded area = remaining offcut)</div>
               <svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;max-height:300px;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;">
-                <!-- Top dimension line (Length) -->
                 <line x1="${padLeft}" y1="55" x2="${padLeft + sL}" y2="55" stroke="#475569" stroke-width="4" />
                 <line x1="${padLeft}" y1="35" x2="${padLeft}" y2="75" stroke="#475569" stroke-width="4" />
                 <line x1="${padLeft + sL}" y1="35" x2="${padLeft + sL}" y2="75" stroke="#475569" stroke-width="4" />
                 <text x="${padLeft + sL / 2}" y="42" fill="#0f172a" font-size="46" font-weight="600" text-anchor="middle">${sL} mm</text>
 
-                <!-- Left dimension line (Width) -->
                 <line x1="85" y1="${padTop}" x2="85" y2="${padTop + sW}" stroke="#475569" stroke-width="4" />
                 <line x1="65" y1="${padTop}" x2="105" y2="${padTop}" stroke="#475569" stroke-width="4" />
                 <line x1="65" y1="${padTop + sW}" x2="105" y2="${padTop + sW}" stroke="#475569" stroke-width="4" />
                 <text x="68" y="${padTop + sW / 2}" fill="#0f172a" font-size="46" font-weight="600" text-anchor="middle" transform="rotate(-90 68 ${padTop + sW / 2})">${sW} mm</text>
 
-                <!-- Full sheet boundary (uncut/waste area) -->
                 <rect x="${padLeft}" y="${padTop}" width="${sL}" height="${sW}" fill="#f1f5f9" stroke="#334155" stroke-width="6" />
 
-                <!-- Placed cut parts -->
                 ${s.placements.map(p => {
                   const showDims = p.w > 180 && p.h > 95;
                   return `
@@ -284,6 +293,13 @@ sidebar.addEventListener("input", e => {
     state.tools = t.checked
       ? [...new Set([...state.tools, t.dataset.tool])]
       : state.tools.filter(x => x !== t.dataset.tool);
+    renderSidebar();
+  }
+  if (t.dataset.domino) {
+    const cur = state.dominoSizes || [];
+    state.dominoSizes = t.checked
+      ? [...new Set([...cur, t.dataset.domino])]
+      : cur.filter(x => x !== t.dataset.domino);
   }
   renderAll();
 });
