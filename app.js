@@ -1,0 +1,282 @@
+import { UNIT_TYPE_META, AVAILABLE_TOOLS, createDefaultState } from "./config.js";
+import { calculateProject } from "./engine.js";
+import { runSheetNesting } from "./nest.js";
+import { buildAssemblyGuide } from "./guide.js";
+import { renderWireframe } from "./viewer3d.js";
+import { exportCutListCsv, exportBomCsv } from "./export.js";
+
+const state = createDefaultState();
+let rotY = 0.55, rotX = 0.35;
+
+const sidebar = document.getElementById("sidebar");
+const tabContent = document.getElementById("tabContent");
+
+function renderSidebar() {
+  const r = state.rules;
+  sidebar.innerHTML = `
+    <h3>Global Rules (mm)</h3>
+    <div class="field-grid">
+      <div class="field"><label>Service Void</label><input type="number" data-rule="serviceVoid" value="${r.serviceVoid}"></div>
+      <div class="field"><label>Top Stretcher W</label><input type="number" data-rule="topStretcherWidth" value="${r.topStretcherWidth}"></div>
+      <div class="field"><label>Shelf Setback</label><input type="number" data-rule="shelfSetback" value="${r.shelfSetback}"></div>
+      <div class="field"><label>Saw Kerf</label><input type="number" step="0.5" data-rule="sawKerf" value="${r.sawKerf}"></div>
+      <div class="field"><label>Door Reveal</label><input type="number" step="0.5" data-rule="doorReveal" value="${r.doorReveal}"></div>
+      <div class="field"><label>Slide Clear/Side</label><input type="number" step="0.1" data-rule="slideClearancePerSide" value="${r.slideClearancePerSide}"></div>
+    </div>
+
+    <h3>Shaker Door & Jigs (mm)</h3>
+    <div class="field-grid">
+      <div class="field"><label>Stile Width</label><input type="number" data-rule="stileWidth" value="${r.stileWidth}"></div>
+      <div class="field"><label>Rail Width</label><input type="number" data-rule="railWidth" value="${r.railWidth}"></div>
+      <div class="field"><label>Groove Depth</label><input type="number" data-rule="grooveDepth" value="${r.grooveDepth}"></div>
+      <div class="field"><label>Expansion Gap</label><input type="number" data-rule="expansionGap" value="${r.expansionGap}"></div>
+      <div class="field"><label>Cup Offset</label><input type="number" data-rule="cupOffset" value="${r.cupOffset}"></div>
+      <div class="field"><label>Cup Setback</label><input type="number" step="0.5" data-rule="cupSetback" value="${r.cupSetback}"></div>
+    </div>
+
+    <h3>Materials by Role</h3>
+    ${Object.values(state.materials).map(m => `
+      <div class="mat-card">
+        <div class="mat-head">
+          <span>${m.role}</span>
+          <label class="chk"><input type="checkbox" data-mat-grain="${m.id}" ${m.hasGrain ? "checked" : ""}>Grain</label>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label>Name</label><input type="text" data-mat-name="${m.id}" value="${m.name}"></div>
+          <div class="field"><label>Thick (mm)</label><input type="number" step="0.5" data-mat-thick="${m.id}" value="${m.thickness}"></div>
+        </div>
+      </div>
+    `).join("")}
+
+    <h3>Workshop Tools</h3>
+    ${AVAILABLE_TOOLS.map(t => `
+      <label class="chk" style="display:flex;margin-bottom:4px;">
+        <input type="checkbox" data-tool="${t.id}" ${state.tools.includes(t.id) ? "checked" : ""}> ${t.label}
+      </label>
+    `).join("")}
+  `;
+}
+
+function renderActiveTab(calc) {
+  if (state.activeTab === "builder") {
+    tabContent.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:16px;">Job Builder (${state.units.length} unit types)</h2>
+        <button id="btnAddUnit" class="btn">+ Add Unit</button>
+      </div>
+      ${state.units.map((u, idx) => {
+        const meta = UNIT_TYPE_META[u.unitType];
+        const mismatch = u.construction !== meta.suggestedConstruction;
+        return `
+          <div class="card">
+            <div class="unit-row">
+              <div class="field"><label>Label</label><input type="text" data-u-idx="${idx}" data-u-key="label" value="${u.label}"></div>
+              <div class="field"><label>Qty</label><input type="number" min="1" data-u-idx="${idx}" data-u-key="qty" value="${u.qty}"></div>
+              <div class="field"><label>Unit Type</label>
+                <select data-u-idx="${idx}" data-u-key="unitType">
+                  ${Object.entries(UNIT_TYPE_META).map(([k, v]) => `<option value="${k}" ${u.unitType === k ? "selected" : ""}>${v.label}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field"><label>W (mm)</label><input type="number" data-u-idx="${idx}" data-u-key="width" value="${u.width}"></div>
+              <div class="field"><label>H (mm)</label><input type="number" data-u-idx="${idx}" data-u-key="height" value="${u.height}"></div>
+              <div class="field"><label>D (mm)</label><input type="number" data-u-idx="${idx}" data-u-key="depth" value="${u.depth}"></div>
+              <div class="field"><label>Construction</label>
+                <select data-u-idx="${idx}" data-u-key="construction">
+                  <option value="full_height_sides" ${u.construction === "full_height_sides" ? "selected" : ""}>Full-height sides</option>
+                  <option value="full_width_bottom" ${u.construction === "full_width_bottom" ? "selected" : ""}>Full-width bottom</option>
+                </select>
+              </div>
+              <div class="field"><label>Doors / Hinge</label>
+                <select data-u-idx="${idx}" data-u-key="doorCount">
+                  <option value="0" ${u.doorCount === 0 ? "selected" : ""}>0 Doors</option>
+                  <option value="1" ${u.doorCount === 1 ? "selected" : ""}>1 Door</option>
+                  <option value="2" ${u.doorCount === 2 ? "selected" : ""}>2 Doors</option>
+                </select>
+              </div>
+              <div class="field"><label>Drawers</label><input type="number" min="0" data-u-idx="${idx}" data-u-key="drawerCount" value="${u.drawerCount}"></div>
+              <button class="btn danger" data-remove-idx="${idx}">Remove</button>
+            </div>
+            <div class="hint">
+              ${u.doorCount === 1 ? `<label class="chk" style="margin-right:10px;">Hinge Side: <select data-u-idx="${idx}" data-u-key="hingeSide" style="width:auto;margin-left:4px;"><option value="left" ${u.hingeSide === "left" ? "selected" : ""}>Left</option><option value="right" ${u.hingeSide === "right" ? "selected" : ""}>Right</option></select></label>` : ""}
+              <span class="badge ${mismatch ? "warn" : ""}">${meta.hint}</span>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    `;
+  } else if (state.activeTab === "viewer3d") {
+    tabContent.innerHTML = `
+      <div class="viewer-controls">
+        <label class="chk">Mode:
+          <select id="viewModeSelect" style="width:auto;margin-left:6px;">
+            <option value="all" ${state.viewMode === "all" ? "selected" : ""}>All Units</option>
+            <option value="single" ${state.viewMode === "single" ? "selected" : ""}>Single Unit</option>
+          </select>
+        </label>
+        <label class="chk">Open Doors &amp; Drawers:
+          <input id="openSlider" type="range" min="0" max="1" step="0.02" value="${state.openAmount}" style="width:180px;margin-left:8px;">
+        </label>
+        <span class="badge">Drag canvas to orbit</span>
+      </div>
+      <canvas id="wireframeCanvas"></canvas>
+    `;
+    const canvas = document.getElementById("wireframeCanvas");
+    renderWireframe(canvas, state, rotY, rotX);
+    let dragging = false, lx = 0, ly = 0;
+    canvas.onmousedown = e => { dragging = true; lx = e.clientX; ly = e.clientY; };
+    window.onmouseup = () => { dragging = false; };
+    window.onmousemove = e => {
+      if (!dragging) return;
+      rotY += (e.clientX - lx) * 0.008;
+      rotX += (e.clientY - ly) * 0.008;
+      lx = e.clientX; ly = e.clientY;
+      renderWireframe(canvas, state, rotY, rotX);
+    };
+  } else if (state.activeTab === "cutlist") {
+    tabContent.innerHTML = `
+      <div class="card">
+        <table>
+          <thead><tr><th>ID</th><th>Part</th><th>Material</th><th>L × W (mm)</th><th>Qty</th><th>Notes</th></tr></thead>
+          <tbody>
+            ${calc.parts.map(p => `
+              <tr>
+                <td><code>${p.id}</code></td>
+                <td>${p.label}</td>
+                <td>${p.material.name} (${p.material.thickness}mm)</td>
+                <td>${p.length} × ${p.width}</td>
+                <td>${p.qty}</td>
+                <td>${p.notes}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (state.activeTab === "nesting") {
+    const nested = runSheetNesting(calc.parts, state.rules.sawKerf);
+    tabContent.innerHTML = nested.map(g => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <strong>${g.key}</strong>
+          <span class="badge">${g.sheets.length} sheet(s) &bull; ${g.wastePct.toFixed(1)}% waste</span>
+        </div>
+        ${g.sheets.map((s, idx) => `
+          <div class="sheet-box">
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Sheet ${idx + 1} (${g.material.sheetLength}×${g.material.sheetWidth}mm)</div>
+            <svg viewBox="0 0 ${g.material.sheetLength} ${g.material.sheetWidth}" style="width:100%;max-height:240px;background:#0f172a;border:1px solid #334155;">
+              ${s.placements.map(p => `
+                <g>
+                  <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4" />
+                  <text x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" fill="#e2e8f0" font-size="38" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
+                </g>
+              `).join("")}
+            </svg>
+          </div>
+        `).join("")}
+      </div>
+    `).join("");
+  } else if (state.activeTab === "hardware") {
+    tabContent.innerHTML = `
+      <div class="card">
+        <h3 style="margin-top:0;">Hardware Bill of Materials</h3>
+        <table>
+          <tbody>
+            <tr><td>35mm Soft-Close Hinges</td><td><strong>${calc.hardware.hinges35mm}</strong></td></tr>
+            <tr><td>Hinge Mounting Plates</td><td><strong>${calc.hardware.mountingPlates}</strong></td></tr>
+            <tr><td>Adjustable Shelf Pins</td><td><strong>${calc.hardware.shelfPins}</strong></td></tr>
+            <tr><td>Carcass Fasteners (est.)</td><td><strong>${calc.hardware.carcassFasteners}</strong></td></tr>
+            ${Object.entries(calc.hardware.runnerPairs).map(([len, q]) => `<tr><td>Drawer Slide Pairs (${len}mm)</td><td><strong>${q}</strong></td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Edge Banding Summary</h3>
+        <table>
+          <tbody>
+            ${Object.entries(calc.edgeBandingMm).map(([k, mm]) => `<tr><td>${k}</td><td><strong>${(mm / 1000).toFixed(2)} m</strong></td></tr>`).join("") || `<tr><td colspan="2">No edge banding configured.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (state.activeTab === "guide") {
+    const steps = buildAssemblyGuide(state, calc);
+    tabContent.innerHTML = steps.map(s => `
+      <div class="step">
+        <strong>Step ${s.order}: ${s.title}</strong>
+        <p style="margin:4px 0 0;font-size:13px;color:#cbd5e1;">${s.detail}</p>
+      </div>
+    `).join("");
+  }
+}
+
+function renderAll() {
+  const calc = calculateProject(state);
+  renderActiveTab(calc);
+  document.getElementById("btnExportCutCsv").onclick = () => exportCutListCsv(calc);
+  document.getElementById("btnExportBomCsv").onclick = () => exportBomCsv(calc);
+}
+
+renderSidebar();
+renderAll();
+
+sidebar.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.rule) state.rules[t.dataset.rule] = Number(t.value) || 0;
+  if (t.dataset.matName) state.materials[t.dataset.matName].name = t.value;
+  if (t.dataset.matThick) state.materials[t.dataset.matThick].thickness = Number(t.value) || 0;
+  if (t.dataset.matGrain) state.materials[t.dataset.matGrain].hasGrain = t.checked;
+  if (t.dataset.tool) {
+    state.tools = t.checked
+      ? [...new Set([...state.tools, t.dataset.tool])]
+      : state.tools.filter(x => x !== t.dataset.tool);
+  }
+  renderAll();
+});
+
+document.getElementById("tabs").addEventListener("click", e => {
+  if (!e.target.dataset.tab) return;
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  state.activeTab = e.target.dataset.tab;
+  renderAll();
+});
+
+tabContent.addEventListener("click", e => {
+  if (e.target.id === "btnAddUnit") {
+    const nextNum = state.units.length + 1;
+    state.units.push({
+      id: `U${nextNum}`, label: `Unit ${nextNum}`, qty: 1, unitType: "base_cupboard",
+      width: 600, height: 720, depth: 560, construction: "full_height_sides",
+      doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
+    });
+    renderAll();
+  }
+  if (e.target.dataset.removeIdx !== undefined) {
+    state.units.splice(Number(e.target.dataset.removeIdx), 1);
+    renderAll();
+  }
+});
+
+tabContent.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "openSlider") {
+    state.openAmount = Number(t.value);
+    const canvas = document.getElementById("wireframeCanvas");
+    if (canvas) renderWireframe(canvas, state, rotY, rotX);
+    return;
+  }
+  if (t.id === "viewModeSelect") {
+    state.viewMode = t.value;
+    renderAll();
+    return;
+  }
+  if (t.dataset.uIdx !== undefined) {
+    const u = state.units[Number(t.dataset.uIdx)];
+    const k = t.dataset.uKey;
+    u[k] = ["qty", "width", "height", "depth", "doorCount", "drawerCount", "shelfCount"].includes(k)
+      ? Number(t.value)
+      : t.value;
+    if (k === "unitType") u.construction = UNIT_TYPE_META[u.unitType].suggestedConstruction;
+    renderAll();
+  }
+});
