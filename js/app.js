@@ -238,11 +238,31 @@ function renderActiveTab(calc) {
 }
 
 function renderAll() {
+  const active = document.activeElement;
+  let focusSelector = null;
+  let selStart = null, selEnd = null;
+
+  if (active && active.tagName === "INPUT" && active.dataset.uIdx !== undefined) {
+    focusSelector = `input[data-u-idx="${active.dataset.uIdx}"][data-u-key="${active.dataset.uKey}"]`;
+    try { selStart = active.selectionStart; selEnd = active.selectionEnd; } catch {}
+  }
+
   const calc = calculateProject(state);
   renderActiveTab(calc);
   document.getElementById("btnExportCutCsv").onclick = () => exportCutListCsv(calc);
   document.getElementById("btnExportBomCsv").onclick = () => exportBomCsv(calc);
+
+  if (focusSelector) {
+    const nextEl = tabContent.querySelector(focusSelector);
+    if (nextEl) {
+      nextEl.focus();
+      try {
+        if (selStart !== null && nextEl.type !== "number") nextEl.setSelectionRange(selStart, selEnd);
+      } catch {}
+    }
+  }
 }
+
 
 renderSidebar();
 renderAll();
