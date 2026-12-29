@@ -198,12 +198,13 @@ function renderActiveTab(calc) {
         </table>
       </div>
     `;
-  } else if (state.activeTab === "guide") {
+    } else if (state.activeTab === "guide") {
     const steps = buildAssemblyGuide(state, calc);
     tabContent.innerHTML = steps.map(s => `
       <div class="step">
         <strong>Step ${s.order}: ${s.title}</strong>
-        <p style="margin:4px 0 0;font-size:13px;color:#cbd5e1;">${s.detail}</p>
+        <p>${s.detail}</p>
+        ${s.diagrams && s.diagrams.length ? `<div class="diagram-grid">${s.diagrams.join("")}</div>` : ""}
       </div>
     `).join("");
   }
