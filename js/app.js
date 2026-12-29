@@ -6,7 +6,7 @@ import { renderWireframe } from "./viewer3d.js";
 import { exportCutListCsv, exportBomCsv } from "./export.js";
 
 const state = createDefaultState();
-let rotY = 0.55, rotX = 0.35;
+let rotY = 0.55, rotX = 0.35, zoom = 1, panX = 0, panY = 0;
 
 const sidebar = document.getElementById("sidebar");
 const tabContent = document.getElementById("tabContent");
@@ -24,7 +24,7 @@ function renderSidebar() {
       <div class="field"><label>Slide Clear/Side</label><input type="number" step="0.1" data-rule="slideClearancePerSide" value="${r.slideClearancePerSide}"></div>
     </div>
 
-    <h3>Shaker Door & Jigs (mm)</h3>
+    <h3>Shaker Door &amp; Jigs (mm)</h3>
     <div class="field-grid">
       <div class="field"><label>Stile Width</label><input type="number" data-rule="stileWidth" value="${r.stileWidth}"></div>
       <div class="field"><label>Rail Width</label><input type="number" data-rule="railWidth" value="${r.railWidth}"></div>
@@ -65,7 +65,7 @@ function renderActiveTab(calc) {
         <button id="btnAddUnit" class="btn">+ Add Unit</button>
       </div>
       ${state.units.map((u, idx) => {
-        const meta = UNIT_TYPE_META[u.unitType];
+        const meta = UNIT_TYPE_META[u.unitType] || UNIT_TYPE_META.base_cupboard;
         const mismatch = u.construction !== meta.suggestedConstruction;
         return `
           <div class="card">
@@ -86,7 +86,7 @@ function renderActiveTab(calc) {
                   <option value="full_width_bottom" ${u.construction === "full_width_bottom" ? "selected" : ""}>Full-width bottom</option>
                 </select>
               </div>
-              <div class="field"><label>Doors / Hinge</label>
+              <div class="field"><label>Doors</label>
                 <select data-u-idx="${idx}" data-u-key="doorCount">
                   <option value="0" ${u.doorCount === 0 ? "selected" : ""}>0 Doors</option>
                   <option value="1" ${u.doorCount === 1 ? "selected" : ""}>1 Door</option>
@@ -105,6 +105,9 @@ function renderActiveTab(calc) {
       }).join("")}
     `;
   } else if (state.activeTab === "viewer3d") {
+    if (state.units.length > 0 && !state.units.some(u => u.id === state.selectedUnitId)) {
+      state.selectedUnitId = state.units[0].id;
+    }
     tabContent.innerHTML = `
       <div class="viewer-controls">
         <label class="chk">Mode:
@@ -113,24 +116,48 @@ function renderActiveTab(calc) {
             <option value="single" ${state.viewMode === "single" ? "selected" : ""}>Single Unit</option>
           </select>
         </label>
+        ${state.viewMode === "single" ? `
+          <label class="chk">Unit:
+            <select id="selectedUnitSelect" style="width:auto;margin-left:6px;">
+              ${state.units.map(u => `<option value="${u.id}" ${u.id === state.selectedUnitId ? "selected" : ""}>${u.id} — ${u.label}</option>`).join("")}
+            </select>
+          </label>
+        ` : ""}
         <label class="chk">Open Doors &amp; Drawers:
-          <input id="openSlider" type="range" min="0" max="1" step="0.02" value="${state.openAmount}" style="width:180px;margin-left:8px;">
+          <input id="openSlider" type="range" min="0" max="1" step="0.02" value="${state.openAmount}" style="width:160px;margin-left:8px;">
         </label>
-        <span class="badge">Drag canvas to orbit</span>
+        <button id="btnResetView" class="btn secondary">Reset View</button>
+        <span class="badge">Drag: orbit &bull; Shift+Drag / Right-Drag: pan &bull; Wheel: zoom</span>
       </div>
       <canvas id="wireframeCanvas"></canvas>
     `;
     const canvas = document.getElementById("wireframeCanvas");
-    renderWireframe(canvas, state, rotY, rotX);
-    let dragging = false, lx = 0, ly = 0;
-    canvas.onmousedown = e => { dragging = true; lx = e.clientX; ly = e.clientY; };
-    window.onmouseup = () => { dragging = false; };
-    window.onmousemove = e => {
-      if (!dragging) return;
-      rotY += (e.clientX - lx) * 0.008;
-      rotX += (e.clientY - ly) * 0.008;
+    const redraw = () => renderWireframe(canvas, state, rotY, rotX, zoom, panX, panY);
+    redraw();
+
+    let mode = null, lx = 0, ly = 0;
+    canvas.oncontextmenu = e => e.preventDefault();
+    canvas.onmousedown = e => {
+      mode = (e.button === 2 || e.shiftKey) ? "pan" : "orbit";
       lx = e.clientX; ly = e.clientY;
-      renderWireframe(canvas, state, rotY, rotX);
+    };
+    window.onmouseup = () => { mode = null; };
+    window.onmousemove = e => {
+      if (!mode) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      if (mode === "pan") { panX += dx; panY += dy; }
+      else { rotY += dx * 0.008; rotX += dy * 0.008; }
+      lx = e.clientX; ly = e.clientY;
+      redraw();
+    };
+    canvas.onwheel = e => {
+      e.preventDefault();
+      zoom = Math.max(0.4, Math.min(3.5, zoom * (e.deltaY > 0 ? 0.9 : 1.1)));
+      redraw();
+    };
+    document.getElementById("btnResetView").onclick = () => {
+      rotY = 0.55; rotX = 0.35; zoom = 1; panX = 0; panY = 0;
+      redraw();
     };
   } else if (state.activeTab === "cutlist") {
     tabContent.innerHTML = `
@@ -162,12 +189,12 @@ function renderActiveTab(calc) {
         </div>
         ${g.sheets.map((s, idx) => `
           <div class="sheet-box">
-            <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Sheet ${idx + 1} (${g.material.sheetLength}×${g.material.sheetWidth}mm)</div>
-            <svg viewBox="0 0 ${g.material.sheetLength} ${g.material.sheetWidth}" style="width:100%;max-height:240px;background:#0f172a;border:1px solid #334155;">
+            <div style="font-size:11px;color:#475569;margin-bottom:4px;">Sheet ${idx + 1} (${g.material.sheetLength}×${g.material.sheetWidth}mm)</div>
+            <svg viewBox="0 0 ${g.material.sheetLength} ${g.material.sheetWidth}" style="width:100%;max-height:240px;background:#ffffff;border:1px solid #cbd5e1;">
               ${s.placements.map(p => `
                 <g>
-                  <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#0c4a6e" stroke="#38bdf8" stroke-width="4" />
-                  <text x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" fill="#e2e8f0" font-size="38" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
+                  <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
+                  <text x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" fill="#0f172a" font-size="38" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
                 </g>
               `).join("")}
             </svg>
@@ -198,7 +225,7 @@ function renderActiveTab(calc) {
         </table>
       </div>
     `;
-    } else if (state.activeTab === "guide") {
+  } else if (state.activeTab === "guide") {
     const steps = buildAssemblyGuide(state, calc);
     tabContent.innerHTML = steps.map(s => `
       <div class="step">
@@ -263,11 +290,16 @@ tabContent.addEventListener("input", e => {
   if (t.id === "openSlider") {
     state.openAmount = Number(t.value);
     const canvas = document.getElementById("wireframeCanvas");
-    if (canvas) renderWireframe(canvas, state, rotY, rotX);
+    if (canvas) renderWireframe(canvas, state, rotY, rotX, zoom, panX, panY);
     return;
   }
   if (t.id === "viewModeSelect") {
     state.viewMode = t.value;
+    renderAll();
+    return;
+  }
+  if (t.id === "selectedUnitSelect") {
+    state.selectedUnitId = t.value;
     renderAll();
     return;
   }
@@ -277,7 +309,10 @@ tabContent.addEventListener("input", e => {
     u[k] = ["qty", "width", "height", "depth", "doorCount", "drawerCount", "shelfCount"].includes(k)
       ? Number(t.value)
       : t.value;
-    if (k === "unitType") u.construction = UNIT_TYPE_META[u.unitType].suggestedConstruction;
+    if (k === "unitType") {
+      u.construction = UNIT_TYPE_META[u.unitType].suggestedConstruction;
+      if (u.unitType === "sink_base" || u.unitType === "belfast_sink") u.shelfCount = 0;
+    }
     renderAll();
   }
 });
