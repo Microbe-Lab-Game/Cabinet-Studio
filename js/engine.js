@@ -35,9 +35,14 @@ export function calculateProject(state) {
     const tC = materials.carcass.thickness;
     const tB = materials.back.thickness;
     const tD = materials.drawerBox.thickness;
+    const isSink = u.unitType === "sink_base";
+    const isBelfast = u.unitType === "belfast_sink";
+    const belfastSinkH = isBelfast ? 250 : 0;
+    const effectiveH = isBelfast ? H - belfastSinkH : H;
+
     const usableDepth = D - rules.serviceVoid - tB;
     const internalW = W - 2 * tC;
-    const sideH = u.construction === "full_height_sides" ? H : H - tC;
+    const sideH = u.construction === "full_height_sides" ? effectiveH : effectiveH - tC;
     const bottomW = u.construction === "full_height_sides" ? internalW : W;
 
     // Carcass sides
@@ -48,7 +53,7 @@ export function calculateProject(state) {
     });
     addEdge(materials.carcass.name, materials.carcass.edgeBandMm, sideH * 2 * Q);
 
-    // Bottom
+    // Bottom panel
     parts.push({
       id: `${u.id}-BTM`, unitId: u.id, label: `${u.label} Bottom`,
       material: materials.carcass, length: bottomW, width: usableDepth, qty: 1 * Q,
@@ -56,23 +61,46 @@ export function calculateProject(state) {
     });
     addEdge(materials.carcass.name, materials.carcass.edgeBandMm, bottomW * Q);
 
-    // Top stretchers
-    parts.push({
-      id: `${u.id}-STR`, unitId: u.id, label: `${u.label} Top Stretcher`,
-      material: materials.carcass, length: internalW, width: rules.topStretcherWidth, qty: 2 * Q,
-      notes: "Front + Rear"
-    });
-    hardware.carcassFasteners += 16 * Q;
+    // Top stretchers (or solid load-bearing deck for Belfast sink)
+    if (isBelfast) {
+      parts.push({
+        id: `${u.id}-DECK`, unitId: u.id, label: `${u.label} Support Deck`,
+        material: materials.carcass, length: W, width: usableDepth, qty: 1 * Q,
+        notes: "Load-bearing shelf under Belfast basin"
+      });
+      hardware.carcassFasteners += 20 * Q;
+    } else if (isSink) {
+      parts.push({
+        id: `${u.id}-APRON`, unitId: u.id, label: `${u.label} Front Apron Rail`,
+        material: materials.carcass, length: internalW, width: rules.topStretcherWidth, qty: 1 * Q,
+        notes: "Vertical apron (clears sink basin)"
+      });
+      parts.push({
+        id: `${u.id}-STR-R`, unitId: u.id, label: `${u.label} Rear Top Stretcher`,
+        material: materials.carcass, length: internalW, width: rules.topStretcherWidth, qty: 1 * Q,
+        notes: "Rear top tie rail"
+      });
+      hardware.carcassFasteners += 16 * Q;
+    } else {
+      parts.push({
+        id: `${u.id}-STR`, unitId: u.id, label: `${u.label} Top Stretcher`,
+        material: materials.carcass, length: internalW, width: rules.topStretcherWidth, qty: 2 * Q,
+        notes: "Front + Rear"
+      });
+      hardware.carcassFasteners += 16 * Q;
+    }
 
-    // Back panel
-    parts.push({
-      id: `${u.id}-BACK`, unitId: u.id, label: `${u.label} Back Panel`,
-      material: materials.back, length: H, width: internalW, qty: 1 * Q,
-      notes: `Set forward ${rules.serviceVoid}mm`
-    });
+    // Back panel (omitted for sink units for plumbing access)
+    if (!isSink && !isBelfast) {
+      parts.push({
+        id: `${u.id}-BACK`, unitId: u.id, label: `${u.label} Back Panel`,
+        material: materials.back, length: H, width: internalW, qty: 1 * Q,
+        notes: `Set forward ${rules.serviceVoid}mm`
+      });
+    }
 
-    // Shelves
-    if (u.shelfCount > 0) {
+    // Shelves (skip on sink units)
+    if (!isSink && !isBelfast && u.shelfCount > 0) {
       const shelfW = internalW - 2;
       const shelfD = usableDepth - rules.shelfSetback;
       parts.push({
@@ -87,8 +115,8 @@ export function calculateProject(state) {
     // Vertical zones (split if both drawers and doors exist)
     const hasDrawers = u.drawerCount > 0;
     const hasDoors = u.doorCount > 0;
-    const drawerZoneH = hasDrawers ? (hasDoors ? Math.round(H * 0.25) : H) : 0;
-    const doorZoneH = hasDoors ? H - drawerZoneH : 0;
+    const drawerZoneH = hasDrawers ? (hasDoors ? Math.round(effectiveH * 0.25) : effectiveH) : 0;
+    const doorZoneH = hasDoors ? effectiveH - drawerZoneH : 0;
 
     // Doors (Shaker)
     if (hasDoors) {
@@ -124,7 +152,7 @@ export function calculateProject(state) {
       hardware.mountingPlates += hingesPerDoor * doorCount * Q;
     }
 
-    // Drawers
+    // Drawers (treated as fixed false fronts on sink_base)
     if (hasDrawers) {
       const eachZoneH = drawerZoneH / u.drawerCount;
       const frontW = round1(W - 2 * rules.doorReveal);
@@ -135,28 +163,31 @@ export function calculateProject(state) {
       const boxH = Math.max(80, Math.round(eachZoneH - 55));
 
       parts.push({
-        id: `${u.id}-DRW-FR`, unitId: u.id, label: `${u.label} Drawer Front`,
+        id: `${u.id}-DRW-FR`, unitId: u.id, label: `${u.label} ${isSink ? "False " : ""}Drawer Front`,
         material: materials.frame, length: frontW, width: frontH, qty: u.drawerCount * Q,
-        notes: "Slab/Shaker front"
-      });
-      parts.push({
-        id: `${u.id}-DRW-SD`, unitId: u.id, label: `${u.label} Drawer Side`,
-        material: materials.drawerBox, length: runnerLen, width: boxH, qty: 2 * u.drawerCount * Q,
-        notes: `${runnerLen}mm runner`
-      });
-      parts.push({
-        id: `${u.id}-DRW-FB`, unitId: u.id, label: `${u.label} Drawer Front/Back`,
-        material: materials.drawerBox, length: boxFBW, width: boxH, qty: 2 * u.drawerCount * Q,
-        notes: `Clearance ${rules.slideClearancePerSide}mm/side`
-      });
-      parts.push({
-        id: `${u.id}-DRW-BT`, unitId: u.id, label: `${u.label} Drawer Bottom`,
-        material: materials.back, length: runnerLen, width: boxFBW, qty: u.drawerCount * Q,
-        notes: "Fits between box walls"
+        notes: isSink ? "Fixed false front (sink bowl behind)" : "Slab/Shaker front"
       });
 
-      totalDrawers += u.drawerCount * Q;
-      hardware.runnerPairs[runnerLen] = (hardware.runnerPairs[runnerLen] || 0) + u.drawerCount * Q;
+      if (!isSink) {
+        parts.push({
+          id: `${u.id}-DRW-SD`, unitId: u.id, label: `${u.label} Drawer Side`,
+          material: materials.drawerBox, length: runnerLen, width: boxH, qty: 2 * u.drawerCount * Q,
+          notes: `${runnerLen}mm runner`
+        });
+        parts.push({
+          id: `${u.id}-DRW-FB`, unitId: u.id, label: `${u.label} Drawer Front/Back`,
+          material: materials.drawerBox, length: boxFBW, width: boxH, qty: 2 * u.drawerCount * Q,
+          notes: `Clearance ${rules.slideClearancePerSide}mm/side`
+        });
+        parts.push({
+          id: `${u.id}-DRW-BT`, unitId: u.id, label: `${u.label} Drawer Bottom`,
+          material: materials.back, length: runnerLen, width: boxFBW, qty: u.drawerCount * Q,
+          notes: "Fits between box walls"
+        });
+
+        totalDrawers += u.drawerCount * Q;
+        hardware.runnerPairs[runnerLen] = (hardware.runnerPairs[runnerLen] || 0) + u.drawerCount * Q;
+      }
     }
   }
 
