@@ -49,54 +49,104 @@ function pickDominoSize(availableSizes, idealOrder) {
   return list.length ? list[0].replace("x", " × ") + "mm" : "6 × 40mm";
 }
 
-// --- 3D Jig Diagrams ---
+// --- 3D Jig Diagrams (Standalone + In-Use) ---
 
 function svgDoorJig3D(cupOffset, cupSetback) {
-  const iso = createIso(280, 175, 220, 42, 110, 26, 20, 28);
-  const [hx, hy] = iso.p(110, 14, 52);
+  const isoBuild = createIso(280, 175, 220, 42, 110, 26, 20, 28);
+  const [hx, hy] = isoBuild.p(105, 13, 44);
+
+  const isoUse = createIso(280, 175, 260, 160, 120, 24, 16, 28);
+  const [ux, uy] = isoUse.p(120, 32, 46);
+
   return `
     <div class="diagram-card">
-      <h4>JIG-DOOR — 3D L-Shape Corner Fence</h4>
+      <h4>JIG-DOOR — Standalone Build</h4>
       <svg viewBox="0 0 280 175">
-        ${iso.box(0, 0, 0, 210, 12, 95, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.2)}
-        ${iso.box(0, 12, 95, 210, 22, 12, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
-        ${iso.box(0, 12, 0, 12, 22, 107, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
+        ${isoBuild.box(0, 0, 0, 12, 26, 105, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoBuild.box(0, 0, 93, 210, 26, 12, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoBuild.box(12, 14, 0, 198, 12, 93, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.2)}
         <ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="14" ry="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="3,2"/>
         <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">Cup ${cupOffset}mm from end &bull; ${cupSetback}mm setback</text>
+      </svg>
+    </div>
+    <div class="diagram-card">
+      <h4>JIG-DOOR — In Use on Door Corner</h4>
+      <svg viewBox="0 0 280 175">
+        <!-- Door stile/rail corner lying flat -->
+        ${isoUse.box(14, 0, 0, 230, 18, 108, "#f8fafc", "#e2e8f0", "#ffffff", "#0284c7", 1.2)}
+        <!-- Jig hooked over corner -->
+        ${isoUse.box(2, 0, 0, 12, 30, 96, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoUse.box(2, 0, 96, 190, 30, 12, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoUse.box(14, 18, 10, 178, 12, 86, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0369a1", 1.2)}
+        <ellipse cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" rx="12" ry="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
+        <text x="140" y="164" font-size="9" fill="#0369a1" text-anchor="middle">Flip jig over for top/bottom mirror</text>
       </svg>
     </div>
   `;
 }
 
 function svgCarcassJig3D(frontSetback, insideStopOffset) {
-  const iso = createIso(280, 175, 220, 42, 110, 26, 20, 28);
+  const isoBuild = createIso(280, 175, 220, 42, 110, 26, 20, 28);
+  const isoUse = createIso(280, 175, 240, 180, 140, 24, 16, 28);
+
   return `
     <div class="diagram-card">
-      <h4>JIG-CARCASS — 3D Front Fence + Stop</h4>
+      <h4>JIG-CARCASS — Standalone Build</h4>
       <svg viewBox="0 0 280 175">
-        ${iso.box(0, 0, 0, 210, 12, 95, "#f1f5f9", "#cbd5e1", "#f8fafc", "#334155", 1.2)}
-        ${iso.box(0, 12, 0, 12, 24, 95, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.2)}
-        ${iso.box(0, 12, 95, 210, 24, 12, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
-        ${iso.dot(95, 13, 36, 3.6, "#0284c7")}
-        ${iso.dot(95, 13, 68, 3.6, "#0284c7")}
-        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">${frontSetback}mm setback &bull; ${insideStopOffset}mm inside stop</text>
+        ${isoBuild.box(0, 0, 0, 12, 26, 105, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoBuild.box(12, 0, 93, 198, 26, 12, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoBuild.box(12, 14, 0, 198, 12, 93, "#f1f5f9", "#cbd5e1", "#f8fafc", "#334155", 1.2)}
+        ${isoBuild.dot(95, 27, 32, 3.6, "#0284c7")}
+        ${isoBuild.dot(95, 27, 64, 3.6, "#0284c7")}
+        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">${frontSetback}mm front setback &bull; ${insideStopOffset}mm stop</text>
+      </svg>
+    </div>
+    <div class="diagram-card">
+      <h4>JIG-CARCASS — In Use Inside Carcass</h4>
+      <svg viewBox="0 0 280 175">
+        <!-- Carcass side + bottom panel -->
+        ${isoUse.box(12, 0, 0, 18, 155, 130, "#f8fafc", "#e2e8f0", "#cbd5e1", "#334155", 1.2)}
+        ${isoUse.box(30, 0, 0, 180, 18, 130, "#e2e8f0", "#cbd5e1", "#f1f5f9", "#334155", 1.2)}
+        <!-- Jig seated flush on front edge & inside bottom -->
+        ${isoUse.box(0, 18, 0, 12, 115, 76, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoUse.box(30, 18, 0, 12, 115, 76, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.2)}
+        ${isoUse.dot(42, 76, 32, 3.4, "#0284c7")}
+        ${isoUse.dot(42, 102, 32, 3.4, "#0284c7")}
+        <text x="140" y="164" font-size="9" fill="#0369a1" text-anchor="middle">Front fence flush to carcass front &amp; bottom</text>
       </svg>
     </div>
   `;
 }
 
 function svgSlideJig3D() {
-  const iso = createIso(280, 175, 320, 40, 100, 24, 20, 28);
+  const isoBuild = createIso(280, 175, 320, 40, 100, 24, 20, 28);
+  const isoUse = createIso(280, 175, 260, 165, 160, 24, 16, 28);
+
   return `
     <div class="diagram-card">
-      <h4>JIG-SLIDE — 3D Drawer Runner Fence</h4>
+      <h4>JIG-SLIDE — Standalone Build</h4>
       <svg viewBox="0 0 280 175">
-        ${iso.box(0, 0, 0, 310, 10, 88, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 1.2)}
-        ${iso.box(0, 10, 0, 12, 20, 88, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
-        ${iso.dot(50, 11, 44, 3.2, "#b45309")}
-        ${iso.dot(160, 11, 44, 3.2, "#b45309")}
-        ${iso.dot(265, 11, 44, 3.2, "#b45309")}
-        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">Registers flush on front edge &amp; inside bottom</text>
+        ${isoBuild.box(0, 0, 0, 12, 26, 88, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoBuild.box(12, 14, 0, 298, 12, 88, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 1.2)}
+        ${isoBuild.dot(52, 27, 44, 3.2, "#b45309")}
+        ${isoBuild.dot(162, 27, 44, 3.2, "#b45309")}
+        ${isoBuild.dot(268, 27, 44, 3.2, "#b45309")}
+        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">Front fence flush on carcass front edge</text>
+      </svg>
+    </div>
+    <div class="diagram-card">
+      <h4>JIG-SLIDE — In Use Inside Carcass</h4>
+      <svg viewBox="0 0 280 175">
+        <!-- Carcass side + bottom -->
+        ${isoUse.box(12, 0, 0, 18, 145, 150, "#f8fafc", "#e2e8f0", "#cbd5e1", "#334155", 1.2)}
+        ${isoUse.box(30, 0, 0, 190, 18, 150, "#e2e8f0", "#cbd5e1", "#f1f5f9", "#334155", 1.2)}
+        <!-- Jig resting on inside bottom against front edge -->
+        ${isoUse.box(0, 18, 0, 12, 52, 130, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.1)}
+        ${isoUse.box(30, 18, 0, 12, 52, 130, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 1.2)}
+        ${isoUse.dot(42, 44, 24, 3.2, "#b45309")}
+        ${isoUse.dot(42, 44, 72, 3.2, "#b45309")}
+        ${isoUse.dot(42, 44, 114, 3.2, "#b45309")}
+        <text x="140" y="164" font-size="9" fill="#b45309" text-anchor="middle">Sits square on inside bottom face for runner holes</text>
       </svg>
     </div>
   `;
