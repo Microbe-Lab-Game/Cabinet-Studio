@@ -359,6 +359,7 @@ tabContent.addEventListener("input", e => {
         u.construction = meta.suggestedConstruction;
         const isTall = u.unitType === "tall_pantry" || u.unitType === "appliance_housing";
         u.height = meta.defaultHeight || (isTall ? 2150 : 720);
+        u.depth = meta.defaultDepth || (u.unitType === "wall_cabinet" ? 300 : 560);
         if (u.unitType === "sink_base" || u.unitType === "belfast_sink") u.shelfCount = 0;
         if (u.unitType === "tall_pantry" && u.shelfCount < 3) u.shelfCount = 4;
       }
