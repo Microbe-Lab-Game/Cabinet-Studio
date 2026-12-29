@@ -238,29 +238,10 @@ function renderActiveTab(calc) {
 }
 
 function renderAll() {
-  const active = document.activeElement;
-  let focusSelector = null;
-  let selStart = null, selEnd = null;
-
-  if (active && active.tagName === "INPUT" && active.dataset.uIdx !== undefined) {
-    focusSelector = `input[data-u-idx="${active.dataset.uIdx}"][data-u-key="${active.dataset.uKey}"]`;
-    try { selStart = active.selectionStart; selEnd = active.selectionEnd; } catch {}
-  }
-
   const calc = calculateProject(state);
   renderActiveTab(calc);
   document.getElementById("btnExportCutCsv").onclick = () => exportCutListCsv(calc);
   document.getElementById("btnExportBomCsv").onclick = () => exportBomCsv(calc);
-
-  if (focusSelector) {
-    const nextEl = tabContent.querySelector(focusSelector);
-    if (nextEl) {
-      nextEl.focus();
-      try {
-        if (selStart !== null && nextEl.type !== "number") nextEl.setSelectionRange(selStart, selEnd);
-      } catch {}
-    }
-  }
 }
 
 renderSidebar();
@@ -328,13 +309,23 @@ tabContent.addEventListener("input", e => {
     u[k] = ["qty", "width", "height", "depth", "doorCount", "drawerCount", "shelfCount"].includes(k)
       ? Number(t.value)
       : t.value;
-    if (k === "unitType") {
-      const meta = UNIT_TYPE_META[u.unitType];
-      u.construction = meta.suggestedConstruction;
-      u.height = meta.defaultHeight || 720;
-      if (u.unitType === "sink_base" || u.unitType === "belfast_sink") u.shelfCount = 0;
-      if (u.unitType === "tall_pantry" && u.shelfCount < 3) u.shelfCount = 4;
+
+    // Only rebuild the DOM when dropdowns change layout/defaults
+    if (t.tagName === "SELECT") {
+      if (k === "unitType") {
+        const meta = UNIT_TYPE_META[u.unitType] || UNIT_TYPE_META.base_cupboard;
+        u.construction = meta.suggestedConstruction;
+        const isTall = u.unitType === "tall_pantry" || u.unitType === "appliance_housing";
+        u.height = meta.defaultHeight || (isTall ? 2150 : 720);
+        if (u.unitType === "sink_base" || u.unitType === "belfast_sink") u.shelfCount = 0;
+        if (u.unitType === "tall_pantry" && u.shelfCount < 3) u.shelfCount = 4;
+      }
+      renderAll();
+    } else {
+      // Keep CSV exports updated without interrupting typing/cursor position
+      const calc = calculateProject(state);
+      document.getElementById("btnExportCutCsv").onclick = () => exportCutListCsv(calc);
+      document.getElementById("btnExportBomCsv").onclick = () => exportBomCsv(calc);
     }
-    renderAll();
   }
 });
