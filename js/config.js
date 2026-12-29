@@ -28,7 +28,18 @@ export const UNIT_TYPE_META = {
     label: "Appliance Housing",
     suggestedConstruction: "full_width_bottom",
     hint: "Suggested: Full-width bottom (best for heavy static oven/fridge loads)."
+  },
+  sink_base: {
+    label: "Sink Base (Inset / Undermount)",
+    suggestedConstruction: "full_height_sides",
+    hint: "Suggested: Full-height sides. Open back, vertical front apron rail & no shelves for basin/plumbing."
+  },
+  belfast_sink: {
+    label: "Belfast / Apron-Front Sink",
+    suggestedConstruction: "full_width_bottom",
+    hint: "Suggested: Full-width bottom. Solid load-bearing support deck below ceramic basin (~250mm sink height)."
   }
+
 };
 
 export const AVAILABLE_TOOLS = [
