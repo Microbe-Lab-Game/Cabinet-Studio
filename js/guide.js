@@ -1,140 +1,7 @@
-// --- SVG Helpers for IKEA-style exploded diagrams ---
-
-function svgDoorJig(cupOffset, cupSetback) {
-  return `
-    <div class="diagram-card">
-      <h4>JIG-DOOR — L-Shape Corner Fence</h4>
-      <svg viewBox="0 0 260 150">
-        <rect x="30" y="30" width="200" height="90" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
-        <rect x="30" y="20" width="200" height="10" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
-        <rect x="20" y="20" width="10" height="100" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
-        <circle cx="130" cy="62" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="2" stroke-dasharray="3,2"/>
-        <line x1="30" y1="62" x2="130" y2="62" stroke="#0369a1" stroke-width="1" stroke-dasharray="3,2"/>
-        <line x1="130" y1="30" x2="130" y2="62" stroke="#0369a1" stroke-width="1" stroke-dasharray="3,2"/>
-        <text x="80" y="57" font-size="9" fill="#0369a1" text-anchor="middle">${cupOffset}mm</text>
-        <text x="135" y="48" font-size="9" fill="#0369a1">${cupSetback}mm</text>
-        <text x="130" y="138" font-size="9" fill="#475569" text-anchor="middle">Hooks over door corner for exact mirror</text>
-      </svg>
-    </div>
-  `;
-}
-
-function svgCarcassJig(frontSetback, insideStopOffset) {
-  return `
-    <div class="diagram-card">
-      <h4>JIG-CARCASS — Front Fence + Inside Stop</h4>
-      <svg viewBox="0 0 260 150">
-        <rect x="30" y="30" width="200" height="90" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
-        <rect x="30" y="20" width="200" height="10" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/>
-        <rect x="20" y="30" width="10" height="90" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
-        <circle cx="115" cy="70" r="4" fill="#0284c7"/>
-        <circle cx="115" cy="102" r="4" fill="#0284c7"/>
-        <line x1="30" y1="86" x2="115" y2="86" stroke="#b45309" stroke-width="1" stroke-dasharray="3,2"/>
-        <line x1="115" y1="30" x2="115" y2="70" stroke="#b45309" stroke-width="1" stroke-dasharray="3,2"/>
-        <text x="72" y="81" font-size="9" fill="#b45309" text-anchor="middle">${insideStopOffset}mm stop</text>
-        <text x="122" y="54" font-size="9" fill="#b45309">${frontSetback}mm</text>
-        <text x="130" y="138" font-size="9" fill="#475569" text-anchor="middle">Butts against inside top/bottom &amp; front edge</text>
-      </svg>
-    </div>
-  `;
-}
-
-function svgStandardCarcassPlaybook(state) {
-  const tC = state.materials.carcass.thickness;
-  const hasDomino = state.tools.includes("domino_joiner");
-  const hasPocket = state.tools.includes("pocket_hole_jig");
-  const domSize = tC >= 20 ? "8 × 40mm" : "6 × 40mm";
-  const fenceH = Math.round(tC / 2);
-
-  return `
-    <div class="diagram-card">
-      <h4>Standard Carcass — Joinery &amp; Exploded View</h4>
-      <svg viewBox="0 0 320 200">
-        <rect x="25" y="30" width="18" height="130" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
-        <rect x="277" y="30" width="18" height="130" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
-        <rect x="65" y="142" width="190" height="18" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
-        <rect x="65" y="30" width="190" height="14" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
-        <rect x="65" y="50" width="190" height="12" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,2"/>
-        <rect x="75" y="68" width="170" height="68" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,2"/>
-        <text x="160" y="106" font-size="9" fill="#64748b" text-anchor="middle">Back set forward ${state.rules.serviceVoid}mm</text>
-
-        ${[36, 56, 151].map(y => `
-          <line x1="43" y1="${y}" x2="65" y2="${y}" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="2,2"/>
-          <circle cx="43" cy="${y}" r="3" fill="#0284c7"/>
-          <circle cx="65" cy="${y}" r="3" fill="#0284c7"/>
-          <line x1="255" y1="${y}" x2="277" y2="${y}" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="2,2"/>
-          <circle cx="255" cy="${y}" r="3" fill="#0284c7"/>
-          <circle cx="277" cy="${y}" r="3" fill="#0284c7"/>
-        `).join("")}
-
-        <text x="160" y="182" font-size="9" fill="#334155" text-anchor="middle">
-          ${hasDomino
-            ? `Domino ${domSize}: Fence ${fenceH}mm, depth 20mm both faces, tight/loose mortice`
-            : hasPocket
-              ? `Pocket Holes: Set jig for ${tC}mm ply, drill underside of bottom &amp; top of stretchers`
-              : `Carcass Screws: Pre-drill &amp; countersink outer faces, 3 per joint`}
-        </text>
-      </svg>
-    </div>
-  `;
-}
-
-function svgBelfastPlaybook(state) {
-  const tC = state.materials.carcass.thickness;
-  return `
-    <div class="diagram-card">
-      <h4>Belfast / Apron-Front Sink — Load-Bearing Frame</h4>
-      <svg viewBox="0 0 320 200">
-        <rect x="40" y="148" width="240" height="18" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
-        <rect x="40" y="68" width="18" height="80" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
-        <rect x="262" y="68" width="18" height="80" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
-        <rect x="40" y="50" width="240" height="18" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
-        <rect x="46" y="16" width="228" height="34" fill="#ffffff" stroke="#0284c7" stroke-width="2" rx="3"/>
-        <text x="160" y="36" font-size="9" fill="#0284c7" text-anchor="middle">Ceramic Basin (~250mm height)</text>
-        <text x="160" y="62" font-size="8.5" fill="#0f172a" text-anchor="middle">Solid Support Deck (${tC}mm full width)</text>
-        <text x="160" y="112" font-size="9" fill="#475569" text-anchor="middle">Shorter doors below &bull; Open back</text>
-        <text x="160" y="182" font-size="9" fill="#b45309" text-anchor="middle">Load transfers straight through sides into bottom/legs</text>
-      </svg>
-    </div>
-  `;
-}
-
-function svgShakerDoorPlaybook(rules) {
-  return `
-    <div class="diagram-card">
-      <h4>Shaker Door — Exploded Frame &amp; Groove</h4>
-      <svg viewBox="0 0 320 200">
-        <rect x="40" y="25" width="24" height="140" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-        <rect x="256" y="25" width="24" height="140" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-        <line x1="60" y1="25" x2="60" y2="165" stroke="#0369a1" stroke-width="1" stroke-dasharray="2,2"/>
-        <line x1="260" y1="25" x2="260" y2="165" stroke="#0369a1" stroke-width="1" stroke-dasharray="2,2"/>
-        <rect x="85" y="25" width="150" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-        <rect x="85" y="141" width="150" height="24" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-        <rect x="92" y="56" width="136" height="78" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
-        <text x="160" y="92" font-size="9" fill="#0369a1" text-anchor="middle">Centre Panel</text>
-        <text x="160" y="105" font-size="8" fill="#0369a1" text-anchor="middle">${rules.expansionGap}mm gap/side</text>
-        <text x="160" y="182" font-size="9" fill="#334155" text-anchor="middle">Stile ${rules.stileWidth}mm &bull; Rail ${rules.railWidth}mm &bull; Groove ${rules.grooveDepth}mm deep</text>
-      </svg>
-    </div>
-  `;
-}
-
-// Proportional 3D isometric SVG render for each unit
-function svgUnitSchematic(u) {
-  const isSink = u.unitType === "sink_base";
-  const isBelfast = u.unitType === "belfast_sink";
-  const W = Math.max(100, Number(u.width) || 600);
-  const H = Math.max(100, Number(u.height) || 720);
-  const D = Math.max(100, Number(u.depth) || 560);
-
-  // Isometric projection vectors (3/4 view showing front, right side, top)
+// Shared 3D isometric helper for crisp IKEA-style SVG diagrams
+function createIso(vw, vh, W, H, D, padX = 24, padTop = 18, padBtm = 28) {
   const cos = 0.866, sin = 0.42;
-  const proj = (x, y, z) => [
-    x * cos + z * cos * 0.55,
-    -y - z * sin * 0.55
-  ];
-
-  // Find projected bounding box to scale & center accurately
+  const proj = (x, y, z) => [x * cos + z * cos * 0.55, -y - z * sin * 0.55];
   const corners = [
     [0, 0, 0], [W, 0, 0], [0, H, 0], [W, H, 0],
     [0, 0, D], [W, 0, D], [0, H, D], [W, H, D]
@@ -145,58 +12,253 @@ function svgUnitSchematic(u) {
   const minY = Math.min(...corners.map(c => c[1]));
   const maxY = Math.max(...corners.map(c => c[1]));
 
-  const padX = 24, padTop = 14, padBtm = 26;
-  const vw = 210, vh = 190;
-  const scale = Math.min((vw - padX * 2) / (maxX - minX), (vh - padTop - padBtm) / (maxY - minY));
+  const scale = Math.min((vw - padX * 2) / Math.max(1, maxX - minX), (vh - padTop - padBtm) / Math.max(1, maxY - minY));
   const ox = (vw - (maxX - minX) * scale) / 2 - minX * scale;
   const oy = padTop + (vh - padTop - padBtm - (maxY - minY) * scale) / 2 - minY * scale;
 
   const p = (x, y, z) => {
     const [px, py] = proj(x, y, z);
-    return `${(ox + px * scale).toFixed(1)},${(oy + py * scale).toFixed(1)}`;
+    return [ox + px * scale, oy + py * scale];
   };
-  const poly = (pts, fill, stroke, sw = 1.2) =>
-    `<polygon points="${pts.map(pt => p(pt[0], pt[1], pt[2])).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const ptStr = (x, y, z) => p(x, y, z).map(v => v.toFixed(1)).join(",");
 
+  const box = (x, y, z, w, h, d, fillFront, fillSide, fillTop, stroke = "#334155", sw = 1.1) => {
+    const front = `${ptStr(x, y, z)} ${ptStr(x + w, y, z)} ${ptStr(x + w, y + h, z)} ${ptStr(x, y + h, z)}`;
+    const right = `${ptStr(x + w, y, z)} ${ptStr(x + w, y + h, z)} ${ptStr(x + w, y + h, z + d)} ${ptStr(x + w, y, z + d)}`;
+    const top = `${ptStr(x, y + h, z)} ${ptStr(x + w, y + h, z)} ${ptStr(x + w, y + h, z + d)} ${ptStr(x, y + h, z + d)}`;
+    return `
+      <polygon points="${top}" fill="${fillTop}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <polygon points="${right}" fill="${fillSide}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <polygon points="${front}" fill="${fillFront}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+    `;
+  };
+
+  const dot = (x, y, z, r = 3.2, color = "#0284c7") => {
+    const [px, py] = p(x, y, z);
+    return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r}" fill="${color}" stroke="#ffffff" stroke-width="0.9"/>`;
+  };
+
+  return { p, ptStr, box, dot };
+}
+
+function pickDominoSize(availableSizes, idealOrder) {
+  const list = availableSizes || [];
+  for (const id of idealOrder) {
+    if (list.includes(id)) return id.replace("x", " × ") + "mm";
+  }
+  return list.length ? list[0].replace("x", " × ") + "mm" : "6 × 40mm";
+}
+
+// --- 3D Jig Diagrams ---
+
+function svgDoorJig3D(cupOffset, cupSetback) {
+  const iso = createIso(280, 175, 220, 42, 110, 26, 20, 28);
+  const [hx, hy] = iso.p(110, 14, 52);
+  return `
+    <div class="diagram-card">
+      <h4>JIG-DOOR — 3D L-Shape Corner Fence</h4>
+      <svg viewBox="0 0 280 175">
+        ${iso.box(0, 0, 0, 210, 12, 95, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.2)}
+        ${iso.box(0, 12, 95, 210, 22, 12, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
+        ${iso.box(0, 12, 0, 12, 22, 107, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
+        <ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="14" ry="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="3,2"/>
+        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">Cup ${cupOffset}mm from end &bull; ${cupSetback}mm setback</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgCarcassJig3D(frontSetback, insideStopOffset) {
+  const iso = createIso(280, 175, 220, 42, 110, 26, 20, 28);
+  return `
+    <div class="diagram-card">
+      <h4>JIG-CARCASS — 3D Front Fence + Stop</h4>
+      <svg viewBox="0 0 280 175">
+        ${iso.box(0, 0, 0, 210, 12, 95, "#f1f5f9", "#cbd5e1", "#f8fafc", "#334155", 1.2)}
+        ${iso.box(0, 12, 0, 12, 24, 95, "#94a3b8", "#64748b", "#cbd5e1", "#334155", 1.2)}
+        ${iso.box(0, 12, 95, 210, 24, 12, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
+        ${iso.dot(95, 13, 36, 3.6, "#0284c7")}
+        ${iso.dot(95, 13, 68, 3.6, "#0284c7")}
+        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">${frontSetback}mm setback &bull; ${insideStopOffset}mm inside stop</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgSlideJig3D() {
+  const iso = createIso(280, 175, 320, 40, 100, 24, 20, 28);
+  return `
+    <div class="diagram-card">
+      <h4>JIG-SLIDE — 3D Drawer Runner Fence</h4>
+      <svg viewBox="0 0 280 175">
+        ${iso.box(0, 0, 0, 310, 10, 88, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 1.2)}
+        ${iso.box(0, 10, 0, 12, 20, 88, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 1.2)}
+        ${iso.dot(50, 11, 44, 3.2, "#b45309")}
+        ${iso.dot(160, 11, 44, 3.2, "#b45309")}
+        ${iso.dot(265, 11, 44, 3.2, "#b45309")}
+        <text x="140" y="164" font-size="9" fill="#475569" text-anchor="middle">Registers flush on front edge &amp; inside bottom</text>
+      </svg>
+    </div>
+  `;
+}
+
+// --- 3D Construction Playbooks ---
+
+function svgStandardCarcassPlaybook3D(state) {
+  const tC = state.materials.carcass.thickness;
+  const hasDomino = state.tools.includes("domino_joiner");
+  const hasPocket = state.tools.includes("pocket_hole_jig");
+  const domSize = pickDominoSize(state.dominoSizes, tC >= 20 ? ["8x40", "8x50", "6x40"] : ["6x40", "5x30", "8x40"]);
+  const fenceH = Math.round(tC / 2);
+
+  // Exploded 3D coordinates
+  const iso = createIso(340, 225, 290, 180, 120, 26, 16, 30);
+  const markerColor = hasDomino ? "#0284c7" : hasPocket ? "#d97706" : "#475569";
+
+  return `
+    <div class="diagram-card">
+      <h4>Standard Carcass — 3D Exploded Joinery</h4>
+      <svg viewBox="0 0 340 225">
+        <!-- Back panel (subtle behind) -->
+        ${iso.box(62, 10, 96, 166, 145, 5, "#f1f5f9", "#e2e8f0", "#f8fafc", "#94a3b8", 0.9)}
+        <!-- Left side (exploded out) -->
+        ${iso.box(0, 0, 0, 16, 155, 110, "#f8fafc", "#e2e8f0", "#cbd5e1", "#334155", 1.2)}
+        <!-- Bottom panel -->
+        ${iso.box(46, 0, 0, 198, 16, 92, "#e2e8f0", "#cbd5e1", "#f1f5f9", "#334155", 1.2)}
+        <!-- Rear & Front Top Stretchers -->
+        ${iso.box(46, 139, 68, 198, 16, 24, "#e2e8f0", "#cbd5e1", "#f1f5f9", "#334155", 1.2)}
+        ${iso.box(46, 139, 0, 198, 16, 24, "#e2e8f0", "#cbd5e1", "#f1f5f9", "#334155", 1.2)}
+        <!-- Right side (exploded out) -->
+        ${iso.box(274, 0, 0, 16, 155, 110, "#f8fafc", "#e2e8f0", "#cbd5e1", "#334155", 1.2)}
+
+        <!-- Joinery Markers (Domino mortises / Pocket holes) -->
+        ${[16, 75].map(z => `
+          ${iso.dot(16, 8, z, 3.0, markerColor)}
+          ${iso.dot(46, 8, z, 3.0, markerColor)}
+          ${iso.dot(244, 8, z, 3.0, markerColor)}
+          ${iso.dot(274, 8, z, 3.0, markerColor)}
+        `).join("")}
+        ${[12, 80].map(z => `
+          ${iso.dot(16, 147, z, 3.0, markerColor)}
+          ${iso.dot(46, 147, z, 3.0, markerColor)}
+          ${iso.dot(244, 147, z, 3.0, markerColor)}
+          ${iso.dot(274, 147, z, 3.0, markerColor)}
+        `).join("")}
+
+        <text x="170" y="212" font-size="9" fill="#334155" text-anchor="middle">
+          ${hasDomino
+            ? `Domino ${domSize}: Fence ${fenceH}mm &bull; Depth 20mm both faces`
+            : hasPocket
+              ? `Pocket Holes: Set jig for ${tC}mm ply &bull; Drill outer/top hidden faces`
+              : `Carcass Screws: Pre-drill &amp; countersink outer faces, 3 per joint`}
+        </text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgBelfastPlaybook3D(state) {
+  const tC = state.materials.carcass.thickness;
+  const iso = createIso(340, 225, 250, 195, 120, 26, 16, 30);
+  return `
+    <div class="diagram-card">
+      <h4>Belfast Sink — 3D Load-Bearing Deck</h4>
+      <svg viewBox="0 0 340 225">
+        <!-- Full-width bottom -->
+        ${iso.box(0, 0, 0, 240, 16, 110, "#cbd5e1", "#94a3b8", "#e2e8f0", "#0f172a", 1.3)}
+        <!-- Sides sitting ON bottom -->
+        ${iso.box(0, 16, 0, 16, 90, 110, "#f8fafc", "#e2e8f0", "#cbd5e1", "#334155", 1.2)}
+        ${iso.box(224, 16, 0, 16, 90, 110, "#f8fafc", "#e2e8f0", "#cbd5e1", "#334155", 1.2)}
+        <!-- Solid load-bearing deck ON TOP of sides -->
+        ${iso.box(0, 106, 0, 240, 18, 110, "#cbd5e1", "#94a3b8", "#e2e8f0", "#0f172a", 1.4)}
+        <!-- Ceramic basin -->
+        ${iso.box(8, 124, -14, 224, 58, 124, "#ffffff", "#f1f5f9", "#f8fafc", "#0284c7", 1.4)}
+        <text x="170" y="212" font-size="9" fill="#b45309" text-anchor="middle">Solid ${tC}mm deck transfers load straight down through sides</text>
+      </svg>
+    </div>
+  `;
+}
+
+function svgShakerDoorPlaybook3D(state) {
+  const { rules } = state;
+  const hasDomino = state.tools.includes("domino_joiner");
+  const domSize = pickDominoSize(state.dominoSizes, ["6x40", "8x40", "5x30"]);
+  const iso = createIso(340, 225, 270, 195, 45, 30, 16, 30);
+
+  return `
+    <div class="diagram-card">
+      <h4>Shaker Door — 3D Exploded Frame</h4>
+      <svg viewBox="0 0 340 225">
+        <!-- Left stile (exploded left) -->
+        ${iso.box(0, 0, 0, 28, 175, 18, "#ffffff", "#e2e8f0", "#f8fafc", "#0284c7", 1.2)}
+        <!-- Bottom rail -->
+        ${iso.box(55, 0, 0, 160, 28, 18, "#ffffff", "#e2e8f0", "#f8fafc", "#0284c7", 1.2)}
+        <!-- Recessed centre panel -->
+        ${iso.box(64, 42, 4, 142, 91, 9, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0369a1", 1.1)}
+        <!-- Top rail -->
+        ${iso.box(55, 147, 0, 160, 28, 18, "#ffffff", "#e2e8f0", "#f8fafc", "#0284c7", 1.2)}
+        <!-- Right stile (exploded right) -->
+        ${iso.box(242, 0, 0, 28, 175, 18, "#ffffff", "#e2e8f0", "#f8fafc", "#0284c7", 1.2)}
+
+        ${hasDomino ? `
+          ${iso.dot(28, 14, 9, 3.0, "#0284c7")}
+          ${iso.dot(55, 14, 9, 3.0, "#0284c7")}
+          ${iso.dot(28, 161, 9, 3.0, "#0284c7")}
+          ${iso.dot(55, 161, 9, 3.0, "#0284c7")}
+          ${iso.dot(215, 14, 9, 3.0, "#0284c7")}
+          ${iso.dot(242, 14, 9, 3.0, "#0284c7")}
+          ${iso.dot(215, 161, 9, 3.0, "#0284c7")}
+          ${iso.dot(242, 161, 9, 3.0, "#0284c7")}
+        ` : ""}
+
+        <text x="170" y="212" font-size="9" fill="#334155" text-anchor="middle">
+          ${hasDomino
+            ? `Domino ${domSize} in rail/stile corners &bull; Panel ${rules.expansionGap}mm gap/side`
+            : `Stile ${rules.stileWidth}mm &bull; Rail ${rules.railWidth}mm &bull; Groove ${rules.grooveDepth}mm deep`}
+        </text>
+      </svg>
+    </div>
+  `;
+}
+
+// --- Proportional 3D Isometric Unit Schematic ---
+
+function svgUnitSchematic(u) {
+  const isSink = u.unitType === "sink_base";
+  const isBelfast = u.unitType === "belfast_sink";
+  const W = Math.max(100, Number(u.width) || 600);
+  const H = Math.max(100, Number(u.height) || 720);
+  const D = Math.max(100, Number(u.depth) || 560);
+
+  const iso = createIso(210, 190, W, H, D, 24, 14, 26);
   const belfastSinkH = isBelfast ? Math.min(250, H * 0.4) : 0;
   const carcassH = isBelfast ? H - belfastSinkH : H;
 
   const parts = [];
+  parts.push(iso.box(0, 0, 0, W, carcassH, D, "#f8fafc", "#cbd5e1", "#e2e8f0", "#334155", 1.3));
 
-  // Carcass top & right side
-  parts.push(poly([[0, carcassH, 0], [W, carcassH, 0], [W, carcassH, D], [0, carcassH, D]], "#e2e8f0", "#334155"));
-  parts.push(poly([[W, 0, 0], [W, carcassH, 0], [W, carcassH, D], [W, 0, D]], "#cbd5e1", "#334155"));
-  // Carcass front face
-  parts.push(poly([[0, 0, 0], [W, 0, 0], [W, carcassH, 0], [0, carcassH, 0]], "#f8fafc", "#334155", 1.5));
-
-  // Belfast ceramic basin on top of support deck
   if (isBelfast) {
-    parts.push(poly([[10, carcassH, -18], [W - 10, carcassH, -18], [W - 10, H, -18], [10, H, -18]], "#ffffff", "#0284c7", 1.5));
-    parts.push(poly([[W - 10, carcassH, -18], [W - 10, H, -18], [W - 10, H, D], [W - 10, carcassH, D]], "#f1f5f9", "#0284c7", 1.2));
-    parts.push(poly([[10, H, -18], [W - 10, H, -18], [W - 10, H, D], [10, H, D]], "#ffffff", "#0284c7", 1.2));
+    parts.push(iso.box(10, carcassH, -18, W - 20, belfastSinkH, D + 18, "#ffffff", "#f1f5f9", "#f8fafc", "#0284c7", 1.3));
   }
 
-  // Front doors or drawers (slightly proud on Z = -12)
   const pad = Math.min(28, W * 0.05);
   if (u.doorCount === 2) {
     const mid = W / 2;
-    parts.push(poly([[pad, pad, -10], [mid - 4, pad, -10], [mid - 4, carcassH - pad, -10], [pad, carcassH - pad, -10]], "#e0f2fe", "#0284c7", 1.1));
-    parts.push(poly([[mid + 4, pad, -10], [W - pad, pad, -10], [W - pad, carcassH - pad, -10], [mid + 4, carcassH - pad, -10]], "#e0f2fe", "#0284c7", 1.1));
+    parts.push(iso.box(pad, pad, -10, mid - pad - 4, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.0));
+    parts.push(iso.box(mid + 4, pad, -10, mid - pad - 4, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.0));
   } else if (u.doorCount === 1) {
-    parts.push(poly([[pad, pad, -10], [W - pad, pad, -10], [W - pad, carcassH - pad, -10], [pad, carcassH - pad, -10]], "#e0f2fe", "#0284c7", 1.1));
+    parts.push(iso.box(pad, pad, -10, W - pad * 2, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.0));
   } else if (u.drawerCount > 0) {
     const each = (carcassH - pad * 2) / u.drawerCount;
     for (let i = 0; i < u.drawerCount; i++) {
-      const y0 = pad + i * each + 4;
-      const y1 = pad + (i + 1) * each - 4;
-      parts.push(poly([[pad, y0, -10], [W - pad, y0, -10], [W - pad, y1, -10], [pad, y1, -10]], "#fef3c7", "#d97706", 1.1));
+      parts.push(iso.box(pad, pad + i * each + 4, -10, W - pad * 2, Math.max(8, each - 8), 10, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 1.0));
     }
   }
 
   return `
-    <svg viewBox="0 0 ${vw} ${vh}" style="width:190px;flex-shrink:0;background:#ffffff;border:1px solid #e2e8f0;border-radius:4px;">
+    <svg viewBox="0 0 210 190" style="width:190px;flex-shrink:0;background:#ffffff;border:1px solid #e2e8f0;border-radius:4px;">
       ${parts.join("")}
-      <text x="${vw / 2}" y="${vh - 8}" font-size="8.5" fill="#475569" text-anchor="middle">${W}W × ${H}H × ${D}D mm${isSink ? " (Open Back)" : ""}</text>
+      <text x="105" y="182" font-size="8.5" fill="#475569" text-anchor="middle">${W}W × ${H}H × ${D}D mm${isSink ? " (Open Back)" : ""}</text>
     </svg>
   `;
 }
@@ -216,21 +278,22 @@ export function buildAssemblyGuide(state, calc) {
     if (calc.jigs.doorJig) {
       lines.push(`Door Cup Jig (L-fence): 35mm cup guide at ${calc.jigs.doorJig.cupOffset}mm from end edge and ${calc.jigs.doorJig.cupSetback}mm setback.`);
       lines.push(`Carcass Plate Jig (front fence): 37mm front setback and ${calc.jigs.carcassJig.insideStopOffset}mm from inside top/bottom face.`);
-      diagrams.push(svgDoorJig(calc.jigs.doorJig.cupOffset, calc.jigs.doorJig.cupSetback));
-      diagrams.push(svgCarcassJig(37, calc.jigs.carcassJig.insideStopOffset));
+      diagrams.push(svgDoorJig3D(calc.jigs.doorJig.cupOffset, calc.jigs.doorJig.cupSetback));
+      diagrams.push(svgCarcassJig3D(37, calc.jigs.carcassJig.insideStopOffset));
     }
     if (calc.jigs.slideJig) {
       lines.push(`Drawer Slide Jig: Front fence flush on carcass front edge; bottom stop references the inside carcass bottom face.`);
+      diagrams.push(svgSlideJig3D());
     }
     steps.push({ order: n++, title: "Build Job-Specific Sacrificial Jigs", detail: lines.join(" "), diagrams });
   }
 
-  const playbookDiagrams = [svgStandardCarcassPlaybook(state)];
-  if (hasBelfast) playbookDiagrams.push(svgBelfastPlaybook(state));
+  const playbookDiagrams = [svgStandardCarcassPlaybook3D(state)];
+  if (hasBelfast) playbookDiagrams.push(svgBelfastPlaybook3D(state));
 
   steps.push({
     order: n++,
-    title: "Carcass Construction Playbook (Joinery & Setup)",
+    title: "Carcass Construction Playbook (3D Joinery & Setup)",
     detail: `Cut parts per Sheet Nesting (${state.rules.sawKerf}mm kerf) and apply edge banding to exposed front edges. ${hasTall ? "Tall/Larder & Appliance housings use full-width bottom construction so load travels vertically into the plinth/legs; anchor tall units to the wall." : ""} ${hasBelfast ? "Belfast sink units require a solid load-bearing support deck resting directly on top of the sides—verify adjustable leg load ratings." : ""}`,
     diagrams: playbookDiagrams
   });
@@ -238,9 +301,9 @@ export function buildAssemblyGuide(state, calc) {
   if (calc.totalDoors > 0) {
     steps.push({
       order: n++,
-      title: "Shaker Door Construction Playbook",
-      detail: `Cut ${state.rules.grooveDepth}mm-deep grooves centered on stiles and rails. Dry-fit the centre panel with ${state.rules.expansionGap}mm expansion gap per side (do not glue the panel inside the groove). Glue rail tenons into stiles, clamp dead square, and drill hinges with JIG-DOOR.`,
-      diagrams: [svgShakerDoorPlaybook(state.rules)]
+      title: "Shaker Door Construction Playbook (3D Exploded)",
+      detail: `Cut ${state.rules.grooveDepth}mm-deep grooves centered on stiles and rails. Dry-fit the centre panel with ${state.rules.expansionGap}mm expansion gap per side (do not glue the panel inside the groove). Glue rail tenons/dominos into stiles, clamp dead square, and drill hinges with JIG-DOOR.`,
+      diagrams: [svgShakerDoorPlaybook3D(state)]
     });
   }
 
