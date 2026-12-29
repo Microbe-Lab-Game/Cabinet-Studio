@@ -17,10 +17,13 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
   const { rules, openAmount: open } = state;
   const gap = 80;
   let offsetX = 0;
+  let maxH = 720;
+  let maxD = 560;
 
-  const addBox = (x, y, z, w, h, d, fill, stroke, pivot = null) => {
+  // zBias resolves co-planar ties (e.g., Shaker panel vs stiles/rails) without altering 3D geometry
+  const addBox = (x, y, z, w, h, d, fill, stroke, pivot = null, zBias = 0) => {
     if (w <= 0 || h <= 0 || d <= 0) return;
-    boxes.push({ x, y, z, w, h, d, fill, stroke, pivot });
+    boxes.push({ x, y, z, w, h, d, fill, stroke, pivot, zBias });
   };
 
   for (const u of units) {
@@ -29,6 +32,8 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
     const isBelfast = u.unitType === "belfast_sink";
     const belfastSinkH = isBelfast ? 250 : 0;
     const effectiveH = isBelfast ? u.height - belfastSinkH : u.height;
+    if (u.height > maxH) maxH = u.height;
+    if (u.depth > maxD) maxD = u.depth;
 
     for (let q = 0; q < repeats; q++) {
       const x0 = offsetX;
@@ -122,11 +127,12 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
           const pivotX = isLeft ? dx : dx + dw;
           const pivot = { x: pivotX, z: u.depth, angle: isLeft ? angle : -angle };
 
-          addBox(dx, dy, u.depth, stW, dh, tF, "#ffffff", "#0284c7", pivot);
-          addBox(dx + dw - stW, dy, u.depth, stW, dh, tF, "#ffffff", "#0284c7", pivot);
-          addBox(dx + stW, dy, u.depth, dw - 2 * stW, rlW, tF, "#ffffff", "#0284c7", pivot);
-          addBox(dx + stW, dy + dh - rlW, u.depth, dw - 2 * stW, rlW, tF, "#ffffff", "#0284c7", pivot);
-          addBox(dx + stW, dy + rlW, u.depth + (tF - tP) / 2, dw - 2 * stW, dh - 2 * rlW, tP, "#e0f2fe", "#0369a1", pivot);
+          // Recessed centre panel gets a small negative zBias so stiles/rails always render cleanly on top
+          addBox(dx + stW, dy + rlW, u.depth + (tF - tP) / 2, dw - 2 * stW, dh - 2 * rlW, tP, "#e0f2fe", "#0369a1", pivot, -12);
+          addBox(dx, dy, u.depth, stW, dh, tF, "#ffffff", "#0284c7", pivot, 0);
+          addBox(dx + dw - stW, dy, u.depth, stW, dh, tF, "#ffffff", "#0284c7", pivot, 0);
+          addBox(dx + stW, dy, u.depth, dw - 2 * stW, rlW, tF, "#ffffff", "#0284c7", pivot, 0);
+          addBox(dx + stW, dy + dh - rlW, u.depth, dw - 2 * stW, rlW, tF, "#ffffff", "#0284c7", pivot, 0);
         }
       }
 
@@ -134,11 +140,13 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
     }
   }
 
-  const centerX = Math.max(0, (offsetX - gap) / 2);
-  const centerY = 360;
-  const centerZ = 280;
-  const scale = (Math.min(W, H) / Math.max(920, offsetX + 260)) * zoom;
-  const camDist = 1800;
+  const totalW = Math.max(600, offsetX - gap);
+  const centerX = totalW / 2;
+  const centerY = maxH / 2;
+  const centerZ = maxD / 2;
+  const sceneSpan = Math.max(totalW, maxH, maxD * 1.4);
+  const scale = (Math.min(W, H) / (sceneSpan * 1.45)) * zoom;
+  const camDist = Math.max(3200, sceneSpan * 2.8);
 
   function transform(px, py, pz, pivot) {
     let x = px, y = py, z = pz;
@@ -155,7 +163,8 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
     const cx = Math.cos(rotX), sx = Math.sin(rotX);
     const y2 = y * cx - z1 * sx;
     const z2 = y * sx + z1 * cx;
-    const persp = camDist / (camDist - z2);
+    const safeDenom = Math.max(400, camDist - z2);
+    const persp = camDist / safeDenom;
     return {
       x: x1, y: y2, z: z2,
       sx: W / 2 + panX + x1 * scale * persp,
@@ -163,14 +172,13 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
     };
   }
 
-  // Faces ordered with outward right-handed winding
   const faceDefs = [
-    [0, 3, 2, 1], // back (-Z)
-    [4, 5, 6, 7], // front (+Z)
-    [0, 1, 5, 4], // bottom (-Y)
-    [3, 7, 6, 2], // top (+Y)
-    [0, 4, 7, 3], // left (-X)
-    [1, 2, 6, 5]  // right (+X)
+    [0, 1, 2, 3], // back
+    [4, 5, 6, 7], // front
+    [0, 1, 5, 4], // bottom
+    [2, 3, 7, 6], // top
+    [0, 3, 7, 4], // left
+    [1, 2, 6, 5]  // right
   ];
 
   const faces = [];
@@ -180,29 +188,42 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
       [b.x, b.y, b.z + b.d], [b.x + b.w, b.y, b.z + b.d], [b.x + b.w, b.y + b.h, b.z + b.d], [b.x, b.y + b.h, b.z + b.d]
     ].map(c => transform(c[0], c[1], c[2], b.pivot));
 
+    // Box center in camera space — guarantees outward normals regardless of winding
+    const bCenter = transform(b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2, b.pivot);
+
     for (const idx of faceDefs) {
       const p0 = corners[idx[0]], p1 = corners[idx[1]], p2 = corners[idx[2]], p3 = corners[idx[3]];
+      const fcx = (p0.x + p1.x + p2.x + p3.x) / 4;
+      const fcy = (p0.y + p1.y + p2.y + p3.y) / 4;
+      const fcz = (p0.z + p1.z + p2.z + p3.z) / 4;
 
-      // True 3D outward normal in camera space
+      // Cross-product normal
       const ux = p1.x - p0.x, uy = p1.y - p0.y, uz = p1.z - p0.z;
       const vx = p2.x - p0.x, vy = p2.y - p0.y, vz = p2.z - p0.z;
-      const nx = uy * vz - uz * vy;
-      const ny = uz * vx - ux * vz;
-      const nz = ux * vy - uy * vx;
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
 
-      // Vector from face center to camera (0, 0, camDist)
-      const cx = (p0.x + p1.x + p2.x + p3.x) / 4;
-      const cy = (p0.y + p1.y + p2.y + p3.y) / 4;
-      const cz = (p0.z + p1.z + p2.z + p3.z) / 4;
-      const dot = nx * (-cx) + ny * (-cy) + nz * (camDist - cz);
-      if (dot <= 0) continue;
+      // Orient normal strictly outward from the box center
+      const outX = fcx - bCenter.x, outY = fcy - bCenter.y, outZ = fcz - bCenter.z;
+      if (nx * outX + ny * outY + nz * outZ < 0) {
+        nx = -nx; ny = -ny; nz = -nz;
+      }
 
-      faces.push({ pts: [p0, p1, p2, p3], avgZ: cz, fill: b.fill, stroke: b.stroke });
+      // Cull faces pointing away from camera (0, 0, camDist)
+      const camDot = nx * (-fcx) + ny * (-fcy) + nz * (camDist - fcz);
+      if (camDot <= 0) continue;
+
+      faces.push({
+        pts: [p0, p1, p2, p3],
+        sortZ: fcz + b.zBias,
+        fill: b.fill,
+        stroke: b.stroke
+      });
     }
   }
 
-  // Strict back-to-front depth sort (no hardcoded layer overrides)
-  faces.sort((a, b) => a.avgZ - b.avgZ);
+  faces.sort((a, b) => a.sortZ - b.sortZ);
 
   ctx.lineJoin = "round";
   ctx.lineWidth = 1.1;
