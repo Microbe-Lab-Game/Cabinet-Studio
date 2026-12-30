@@ -24,14 +24,12 @@ function renderSidebar() {
       <div class="field"><label>Slide Clear/Side</label><input type="number" step="0.1" data-rule="slideClearancePerSide" value="${r.slideClearancePerSide}"></div>
     </div>
 
-    <h3>Shaker Door &amp; Jigs (mm)</h3>
+    <h3>Shaker Door Rules (mm)</h3>
     <div class="field-grid">
       <div class="field"><label>Stile Width</label><input type="number" data-rule="stileWidth" value="${r.stileWidth}"></div>
       <div class="field"><label>Rail Width</label><input type="number" data-rule="railWidth" value="${r.railWidth}"></div>
       <div class="field"><label>Groove Depth</label><input type="number" data-rule="grooveDepth" value="${r.grooveDepth}"></div>
       <div class="field"><label>Expansion Gap</label><input type="number" data-rule="expansionGap" value="${r.expansionGap}"></div>
-      <div class="field"><label>Cup Offset</label><input type="number" data-rule="cupOffset" value="${r.cupOffset}"></div>
-      <div class="field"><label>Cup Setback</label><input type="number" step="0.5" data-rule="cupSetback" value="${r.cupSetback}"></div>
     </div>
 
     <h3>Materials by Role</h3>
