@@ -113,7 +113,8 @@ export function createDefaultState() {
       {
         id: "U2", label: "3-Drawer Bank", qty: 1, unitType: "drawer_bank",
         width: 800, height: 720, depth: 560, construction: "full_height_sides",
-        doorCount: 0, hingeSide: "left", drawerCount: 3, shelfCount: 0
+        doorCount: 0, hingeSide: "left", drawerCount: 3, shelfCount: 0,
+        drawerHeights: [140, 140, 140]
       },
       {
         id: "U3", label: "Double Cupboard", qty: 1, unitType: "base_cupboard",
