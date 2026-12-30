@@ -191,33 +191,5 @@ export function calculateProject(state) {
     }
   }
 
-  // Job-specific sacrificial shop jigs
-  const jigs = {};
-  if (totalDoors > 0) {
-    const insideStopOffset = round1(rules.cupOffset + rules.doorReveal - materials.carcass.thickness);
-    jigs.doorJig = { cupOffset: rules.cupOffset, cupSetback: rules.cupSetback };
-    jigs.carcassJig = { frontSetback: 37, insideStopOffset };
-
-    parts.push({
-      id: "JIG-DOOR-BASE", unitId: "JIG", label: "Door Cup Jig (Base + L-Fence)",
-      material: materials.back, length: 200, width: 90, qty: 1,
-      notes: `Cup ${rules.cupOffset}mm from end, ${rules.cupSetback}mm setback`
-    });
-    parts.push({
-      id: "JIG-CARC-BASE", unitId: "JIG", label: "Carcass Plate Jig (Base + Front Fence)",
-      material: materials.back, length: 200, width: 90, qty: 1,
-      notes: `37mm front setback, ${insideStopOffset}mm from inside top/btm`
-    });
-  }
-
-  if (totalDrawers > 0) {
-    jigs.slideJig = { frontSetback: 37, bottomReference: "Inside carcass bottom face" };
-    parts.push({
-      id: "JIG-SLIDE-BASE", unitId: "JIG", label: "Drawer Slide Jig (Base + Front Fence)",
-      material: materials.back, length: 350, width: 90, qty: 1,
-      notes: "Register flush to front edge & inside bottom"
-    });
-  }
-
-  return { parts, hardware, edgeBandingMm, jigs, totalDoors, totalDrawers };
+  return { parts, hardware, edgeBandingMm, totalDoors, totalDrawers };
 }
