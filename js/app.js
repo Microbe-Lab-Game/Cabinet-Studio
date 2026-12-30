@@ -1,5 +1,5 @@
 import { UNIT_TYPE_META, AVAILABLE_TOOLS, DOMINO_SIZES, createDefaultState } from "./config.js";
-import { calculateProject } from "./engine.js";
+import { calculateProject, getDrawerHeights } from "./engine.js";
 import { runSheetNesting } from "./nest.js";
 import { buildAssemblyGuide } from "./guide.js";
 import { renderWireframe } from "./viewer3d.js";
@@ -111,6 +111,27 @@ function renderActiveTab(calc) {
               ${u.doorCount === 1 ? `<label class="chk" style="margin-right:10px;">Hinge Side: <select data-u-idx="${idx}" data-u-key="hingeSide" style="width:auto;margin-left:4px;"><option value="left" ${u.hingeSide === "left" ? "selected" : ""}>Left</option><option value="right" ${u.hingeSide === "right" ? "selected" : ""}>Right</option></select></label>` : ""}
               <span class="badge ${mismatch ? "warn" : ""}">${meta.hint}</span>
             </div>
+            ${u.drawerCount > 0 ? (() => {
+              const effH = u.unitType === "belfast_sink" ? u.height - 250 : u.height;
+              const hs = getDrawerHeights(u, effH);
+              const totalD = hs.reduce((s, h) => s + h, 0);
+              const remDoor = Math.max(0, effH - totalD);
+              return `
+                <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                  <span style="font-size:11px;font-weight:600;color:#475569;">Drawer Heights (Top &rarr; Bottom, mm):</span>
+                  ${hs.map((h, dIdx) => `
+                    <label class="chk" style="gap:4px;">D${dIdx + 1}:
+                      <input type="number" min="80" data-u-idx="${idx}" data-drw-idx="${dIdx}" value="${h}" style="width:68px;">
+                    </label>
+                  `).join("")}
+                  <button class="btn secondary" data-drw-even="${idx}" style="padding:3px 8px;font-size:11px;">Even Split</button>
+                  ${u.drawerCount === 3 && u.doorCount === 0 ? `<button class="btn secondary" data-drw-preset="${idx}" style="padding:3px 8px;font-size:11px;">2×140 + Pan</button>` : ""}
+                  <span class="badge ${u.doorCount === 0 && totalD !== effH ? "warn" : ""}">
+                    ${u.doorCount > 0 ? `Drawers: ${totalD}mm &bull; Door below: ${remDoor}mm` : `Total: ${totalD} / ${effH}mm`}
+                  </span>
+                </div>
+              `;
+            })() : ""}
           </div>
         `;
       }).join("")}
@@ -324,6 +345,21 @@ tabContent.addEventListener("click", e => {
     state.units.splice(Number(e.target.dataset.removeIdx), 1);
     renderAll();
   }
+  if (e.target.dataset.drwEven !== undefined) {
+    const u = state.units[Number(e.target.dataset.drwEven)];
+    const effH = u.unitType === "belfast_sink" ? u.height - 250 : u.height;
+    const zone = u.doorCount > 0 ? Math.round(effH * 0.25) : effH;
+    const each = Math.round(zone / u.drawerCount);
+    u.drawerHeights = Array(u.drawerCount).fill(each);
+    u.drawerHeights[u.drawerCount - 1] = zone - each * (u.drawerCount - 1);
+    renderAll();
+  }
+  if (e.target.dataset.drwPreset !== undefined) {
+    const u = state.units[Number(e.target.dataset.drwPreset)];
+    const effH = u.unitType === "belfast_sink" ? u.height - 250 : u.height;
+    u.drawerHeights = [140, 140, Math.max(120, effH - 280)];
+    renderAll();
+  }
 });
 
 tabContent.addEventListener("input", e => {
@@ -344,12 +380,30 @@ tabContent.addEventListener("input", e => {
     renderAll();
     return;
   }
+  if (t.dataset.drwIdx !== undefined) {
+    const u = state.units[Number(t.dataset.uIdx)];
+    const effH = u.unitType === "belfast_sink" ? u.height - 250 : u.height;
+    if (!Array.isArray(u.drawerHeights) || u.drawerHeights.length !== u.drawerCount) {
+      u.drawerHeights = getDrawerHeights(u, effH);
+    }
+    u.drawerHeights[Number(t.dataset.drwIdx)] = Number(t.value) || 0;
+    const calc = calculateProject(state);
+    document.getElementById("btnExportCutCsv").onclick = () => exportCutListCsv(calc);
+    document.getElementById("btnExportBomCsv").onclick = () => exportBomCsv(calc);
+    return;
+  }
   if (t.dataset.uIdx !== undefined) {
     const u = state.units[Number(t.dataset.uIdx)];
     const k = t.dataset.uKey;
     u[k] = ["qty", "width", "height", "depth", "doorCount", "drawerCount", "shelfCount"].includes(k)
       ? Number(t.value)
       : t.value;
+
+    if (k === "drawerCount") {
+      u.drawerHeights = undefined;
+      renderAll();
+      return;
+    }
 
     if (t.tagName === "SELECT") {
       if (k === "unitType") {
