@@ -94,8 +94,6 @@ export function createDefaultState() {
       railWidth: 70,
       grooveDepth: 10,
       expansionGap: 1,
-      cupOffset: 100,
-      cupSetback: 21.5
     },
     materials: {
       carcass: { id: "carcass", role: "Carcass", name: "18mm Birch Ply", thickness: 18, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 },
