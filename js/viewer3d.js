@@ -1,3 +1,5 @@
+import { getDrawerHeights } from "./engine.js";
+
 export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, panY = 0) {
   const ctx = canvas.getContext("2d");
   const W = canvas.width = canvas.clientWidth;
@@ -70,8 +72,9 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
 
       const hasDrawers = u.drawerCount > 0;
       const hasDoors = u.doorCount > 0;
-      const drwZoneH = hasDrawers ? (hasDoors ? Math.round(effectiveH * 0.25) : effectiveH) : 0;
-      const doorZoneH = hasDoors ? effectiveH - drwZoneH : 0;
+      const drwHeights = getDrawerHeights(u, effectiveH);
+      const drwZoneH = drwHeights.reduce((sum, h) => sum + h, 0);
+      const doorZoneH = hasDoors ? Math.max(0, effectiveH - drwZoneH) : 0;
 
       // Adjustable shelves (flush to back panel, set back at front)
       if (!isSink && !isBelfast && u.shelfCount > 0 && doorZoneH > 0) {
