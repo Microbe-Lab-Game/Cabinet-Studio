@@ -10,6 +10,20 @@ function pickRunnerLength(usableDepth) {
   return STANDARD_RUNNERS[0];
 }
 
+// Resolves top-to-bottom drawer zone heights in mm for any unit
+export function getDrawerHeights(u, effectiveH) {
+  if (!u.drawerCount || u.drawerCount <= 0) return [];
+  const hasDoors = u.doorCount > 0;
+  if (Array.isArray(u.drawerHeights) && u.drawerHeights.length === u.drawerCount) {
+    return u.drawerHeights.map(h => Math.max(80, Number(h) || 140));
+  }
+  const defaultZoneH = hasDoors ? Math.round(effectiveH * 0.25) : effectiveH;
+  const each = Math.round(defaultZoneH / u.drawerCount);
+  const arr = Array(u.drawerCount).fill(each);
+  arr[arr.length - 1] = defaultZoneH - each * (u.drawerCount - 1);
+  return arr;
+}
+
 export function calculateProject(state) {
   const { rules, materials, units } = state;
   const parts = [];
@@ -112,14 +126,15 @@ export function calculateProject(state) {
       hardware.shelfPins += 4 * u.shelfCount * Q;
     }
 
-    // Vertical zones (split if both drawers and doors exist)
+    // Vertical zones (custom drawerHeights drive top zone; doors fill remainder below)
     const hasDrawers = u.drawerCount > 0;
     const hasDoors = u.doorCount > 0;
-    const drawerZoneH = hasDrawers ? (hasDoors ? Math.round(effectiveH * 0.25) : effectiveH) : 0;
-    const doorZoneH = hasDoors ? effectiveH - drawerZoneH : 0;
+    const drwHeights = getDrawerHeights(u, effectiveH);
+    const drawerZoneH = drwHeights.reduce((sum, h) => sum + h, 0);
+    const doorZoneH = hasDoors ? Math.max(0, effectiveH - drawerZoneH) : 0;
 
     // Doors (Shaker)
-    if (hasDoors) {
+    if (hasDoors && doorZoneH > 0) {
       const doorCount = u.doorCount === 2 ? 2 : 1;
       const doorW = doorCount === 2
         ? round1((W - 3 * rules.doorReveal) / 2)
@@ -152,42 +167,49 @@ export function calculateProject(state) {
       hardware.mountingPlates += hingesPerDoor * doorCount * Q;
     }
 
-    // Drawers (treated as fixed false fronts on sink_base)
+    // Drawers — grouped per individual zone height so cutlery & pan drawers get separate cut-list rows
     if (hasDrawers) {
-      const eachZoneH = drawerZoneH / u.drawerCount;
-      const frontW = round1(W - 2 * rules.doorReveal);
-      const frontH = round1(eachZoneH - 2 * rules.doorReveal);
       const runnerLen = pickRunnerLength(usableDepth);
       const boxOuterW = round1(internalW - 2 * rules.slideClearancePerSide);
       const boxFBW = round1(boxOuterW - 2 * tD);
-      const boxH = Math.max(80, Math.round(eachZoneH - 55));
 
-      parts.push({
-        id: `${u.id}-DRW-FR`, unitId: u.id, label: `${u.label} ${isSink ? "False " : ""}Drawer Front`,
-        material: materials.frame, length: frontW, width: frontH, qty: u.drawerCount * Q,
-        notes: isSink ? "Fixed false front (sink bowl behind)" : "Slab/Shaker front"
+      drwHeights.forEach((zoneH, idx) => {
+        const dNum = idx + 1;
+        const frontW = round1(W - 2 * rules.doorReveal);
+        const frontH = round1(zoneH - 2 * rules.doorReveal);
+        const boxH = Math.max(70, Math.round(zoneH - 55));
+
+        parts.push({
+          id: `${u.id}-DRW${dNum}-FR`, unitId: u.id,
+          label: `${u.label} ${isSink ? "False " : ""}Drawer ${dNum} Front`,
+          material: materials.frame, length: frontW, width: frontH, qty: 1 * Q,
+          notes: isSink ? "Fixed false front (sink bowl behind)" : `${zoneH}mm zone (top #${dNum})`
+        });
+
+        if (!isSink) {
+          parts.push({
+            id: `${u.id}-DRW${dNum}-SD`, unitId: u.id,
+            label: `${u.label} Drawer ${dNum} Side`,
+            material: materials.drawerBox, length: runnerLen, width: boxH, qty: 2 * Q,
+            notes: `${runnerLen}mm runner`
+          });
+          parts.push({
+            id: `${u.id}-DRW${dNum}-FB`, unitId: u.id,
+            label: `${u.label} Drawer ${dNum} Front/Back`,
+            material: materials.drawerBox, length: boxFBW, width: boxH, qty: 2 * Q,
+            notes: `Clearance ${rules.slideClearancePerSide}mm/side`
+          });
+          parts.push({
+            id: `${u.id}-DRW${dNum}-BT`, unitId: u.id,
+            label: `${u.label} Drawer ${dNum} Bottom`,
+            material: materials.back, length: runnerLen, width: boxFBW, qty: 1 * Q,
+            notes: "Fits between box walls"
+          });
+
+          totalDrawers += 1 * Q;
+          hardware.runnerPairs[runnerLen] = (hardware.runnerPairs[runnerLen] || 0) + 1 * Q;
+        }
       });
-
-      if (!isSink) {
-        parts.push({
-          id: `${u.id}-DRW-SD`, unitId: u.id, label: `${u.label} Drawer Side`,
-          material: materials.drawerBox, length: runnerLen, width: boxH, qty: 2 * u.drawerCount * Q,
-          notes: `${runnerLen}mm runner`
-        });
-        parts.push({
-          id: `${u.id}-DRW-FB`, unitId: u.id, label: `${u.label} Drawer Front/Back`,
-          material: materials.drawerBox, length: boxFBW, width: boxH, qty: 2 * u.drawerCount * Q,
-          notes: `Clearance ${rules.slideClearancePerSide}mm/side`
-        });
-        parts.push({
-          id: `${u.id}-DRW-BT`, unitId: u.id, label: `${u.label} Drawer Bottom`,
-          material: materials.back, length: runnerLen, width: boxFBW, qty: u.drawerCount * Q,
-          notes: "Fits between box walls"
-        });
-
-        totalDrawers += u.drawerCount * Q;
-        hardware.runnerPairs[runnerLen] = (hardware.runnerPairs[runnerLen] || 0) + u.drawerCount * Q;
-      }
     }
   }
 
