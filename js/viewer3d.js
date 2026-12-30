@@ -86,17 +86,19 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
         }
       }
 
-      // Drawers (inside boxes + sliding fronts)
+            // Drawers (top-to-bottom custom heights)
       if (hasDrawers) {
-        const eachH = drwZoneH / u.drawerCount;
         const slideOut = isSink ? 0 : open * Math.min(320, usableDepth * 0.65);
         const boxOuterW = internalW - 2 * rules.slideClearancePerSide;
         const boxD = Math.max(150, usableDepth - 40);
-        const boxH = Math.max(70, eachH - 55);
 
-        for (let i = 0; i < u.drawerCount; i++) {
-          const dy = doorZoneH + i * eachH + rules.doorReveal;
+        let curTopY = effectiveH;
+        for (let i = 0; i < drwHeights.length; i++) {
+          const eachH = drwHeights[i];
+          const dy = curTopY - eachH + rules.doorReveal;
           const frontZ = u.depth + slideOut;
+          const boxH = Math.max(60, eachH - 55);
+
           if (!isSink) {
             const bx = x0 + tC + rules.slideClearancePerSide;
             const by = dy + 12;
@@ -107,8 +109,10 @@ export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, p
             addBox(bx + tD, by, bz + tD, boxOuterW - 2 * tD, tB, boxD - tD, "#fffbeb", "#b45309");
           }
           addBox(x0 + rules.doorReveal, dy, frontZ, u.width - 2 * rules.doorReveal, eachH - 2 * rules.doorReveal, tF, "#ffffff", "#d97706");
+          curTopY -= eachH;
         }
       }
+
 
       // Shaker Doors (pivoting outward on Y axis)
       if (hasDoors) {
