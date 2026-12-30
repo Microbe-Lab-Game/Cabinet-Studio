@@ -1,4 +1,4 @@
-// Shared 3D isometric helper styled like clean warm-plywood workshop instructions
+// Shared 3D isometric helper — clean translucent X-ray workshop style
 function createIso(vw, vh, W, H, D, padX = 28, padTop = 20, padBtm = 28) {
   const cos = 0.866, sin = 0.42;
   const proj = (x, y, z) => [x * cos + z * cos * 0.55, -y - z * sin * 0.55];
@@ -22,7 +22,7 @@ function createIso(vw, vh, W, H, D, padX = 28, padTop = 20, padBtm = 28) {
   };
   const ptStr = (x, y, z) => p(x, y, z).map(v => v.toFixed(1)).join(",");
 
-  const box = (x, y, z, w, h, d, fillFront, fillSide, fillTop, stroke = "#44403c", sw = 1.0, opacity = 0.92) => {
+  const box = (x, y, z, w, h, d, fillFront, fillSide, fillTop, stroke = "#292524", sw = 0.85, opacity = 0.55) => {
     const front = `${ptStr(x, y, z)} ${ptStr(x + w, y, z)} ${ptStr(x + w, y + h, z)} ${ptStr(x, y + h, z)}`;
     const right = `${ptStr(x + w, y, z)} ${ptStr(x + w, y + h, z)} ${ptStr(x + w, y + h, z + d)} ${ptStr(x + w, y, z + d)}`;
     const top = `${ptStr(x, y + h, z)} ${ptStr(x + w, y + h, z)} ${ptStr(x + w, y + h, z + d)} ${ptStr(x, y + h, z + d)}`;
@@ -35,19 +35,19 @@ function createIso(vw, vh, W, H, D, padX = 28, padTop = 20, padBtm = 28) {
     `;
   };
 
-  // Warm orange-red oval marker for Domino mortises / pocket holes
-  const mark = (x, y, z, rx = 2.6, ry = 5.2, color = "#ea580c") => {
+  // Crisp small oval marker placed directly on mating joint lines
+  const mark = (x, y, z, rx = 1.6, ry = 2.9, color = "#ea580c") => {
     const [px, py] = p(x, y, z);
-    return `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${color}" stroke="#9a3412" stroke-width="0.6"/>`;
+    return `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${color}" stroke="#7c2d12" stroke-width="0.5"/>`;
   };
 
-  // Leader line + text callout
+  // Subtle leader line + label
   const callout = (tx, ty, x, y, z, label, align = "start") => {
     const [px, py] = p(x, y, z);
     const lx = align === "end" ? tx + 4 : tx - 4;
     return `
-      <line x1="${lx}" y1="${ty - 3}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#292524" stroke-width="0.9"/>
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.8" fill="#292524"/>
+      <line x1="${lx}" y1="${ty - 3}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#44403c" stroke-width="0.75"/>
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.5" fill="#292524"/>
       <text x="${tx}" y="${ty}" font-size="9.5" font-weight="500" fill="#1c1917" text-anchor="${align}">${label}</text>
     `;
   };
@@ -61,7 +61,7 @@ function getDominoSpec(availableSizes, boardThickness, idealOrder) {
   let chosen = list.find(id => idealOrder.includes(id)) || idealOrder.find(id => list.includes(id)) || list[0] || "6x40";
   const [thick, len] = chosen.split("x").map(Number);
 
-  // Keep face mortise well clear of the outer face (never blow through 18mm ply!)
+  // Keep face mortise well clear of outer face (prevents blow-through on 18mm ply)
   const maxSafeFace = Math.max(10, boardThickness - 4);
   const faceDepth = len <= 30 ? Math.min(12, maxSafeFace) : Math.min(15, maxSafeFace);
   const endDepth = Math.max(12, len - faceDepth);
@@ -75,16 +75,17 @@ function getDominoSpec(availableSizes, boardThickness, idealOrder) {
   };
 }
 
-// Warm birch-ply palette
+// Translucent birch-ply palette
 const PLY = {
-  front: "#ede1d1",
-  side: "#dcc9b2",
-  top: "#f5ede2",
-  inner: "#e6d8c6",
-  stroke: "#44403c"
+  front: "#e6d8c6",
+  side: "#d5c3ae",
+  top: "#f5ebe0",
+  inner: "#ede0d4",
+  back: "#d6ccc2",
+  stroke: "#292524"
 };
 
-// --- Step 1: Carcass Box Assembly (Workshop Style) ---
+// --- Step 1: Carcass Box Assembly (Translucent X-Ray) ---
 
 function svgCarcassAssemblyCard(state) {
   const tC = state.materials.carcass.thickness;
@@ -92,11 +93,11 @@ function svgCarcassAssemblyCard(state) {
   const hasPocket = state.tools.includes("pocket_hole_jig");
   const dom = getDominoSpec(state.dominoSizes, tC, tC >= 20 ? ["8x40", "6x40", "8x50"] : ["6x40", "5x30", "8x40"]);
 
-  const iso = createIso(420, 235, 310, 195, 130, 88, 20, 24);
+  const iso = createIso(440, 255, 220, 175, 130, 108, 22, 22);
   const markerColor = hasDomino ? "#ea580c" : hasPocket ? "#dc2626" : "#57534e";
 
   const instructionHtml = hasDomino
-    ? `Set Domino depth to <strong>${dom.faceDepth}mm</strong> into panel face and <strong>${dom.endDepth}mm</strong> into end grain (${dom.label} tenon, fence <strong>${dom.fenceH}mm</strong>). Join sides to bottom &amp; top stretchers, then secure the back panel.`
+    ? `Set Domino depth to <strong>${dom.faceDepth}mm</strong> into panel face and <strong>${dom.endDepth}mm</strong> into end grain (${dom.label} tenon, fence <strong>${dom.fenceH}mm</strong>). Join sides to bottom &amp; top stretchers, then slide in the back panel.`
     : hasPocket
       ? `Set pocket-hole jig for <strong>${tC}mm ply</strong>. Drill pocket holes on the hidden underside of the bottom and top faces of stretchers. Assemble square with appropriate pocket screws.`
       : `Pre-drill and countersink outer carcass faces (3 screws per joint). Glue &amp; clamp dead square before fixing the back panel.`;
@@ -104,138 +105,138 @@ function svgCarcassAssemblyCard(state) {
   return `
     <div class="diagram-card" style="padding:12px;">
       <h4 style="margin:0 0 8px;font-size:13px;color:#1c1917;">Carcass Box Assembly</h4>
-      <svg viewBox="0 0 420 235" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
+      <svg viewBox="0 0 440 255" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
         <!-- Back Panel (set forward) -->
-        ${iso.box(64, 14, 102, 182, 152, 6, "#f5f5f4", "#e7e5e4", "#fafaf9", "#78716c", 0.9, 0.85)}
-        <!-- Left Side (slightly exploded) -->
-        ${iso.box(0, 0, 0, 16, 168, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.82)}
+        ${iso.box(10, 10, 106, 200, 155, 6, PLY.back, "#c8bdb2", "#e3d5ca", "#57534e", 0.7, 0.55)}
         <!-- Bottom Panel -->
-        ${iso.box(46, 0, 0, 218, 16, 98, PLY.side, PLY.side, PLY.inner, PLY.stroke, 1.0, 0.95)}
+        ${iso.box(10, 0, 0, 200, 12, 106, PLY.back, "#c8bdb2", PLY.inner, "#44403c", 0.8, 0.65)}
         <!-- Rear & Front Top Stretchers -->
-        ${iso.box(46, 152, 72, 218, 16, 26, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.95)}
-        ${iso.box(46, 152, 0, 218, 16, 26, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.95)}
-        <!-- Right Side (slightly exploded) -->
-        ${iso.box(294, 0, 0, 16, 168, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.82)}
+        ${iso.box(10, 158, 76, 200, 12, 30, PLY.inner, PLY.back, PLY.top, "#44403c", 0.8, 0.72)}
+        ${iso.box(10, 158, 0, 200, 12, 30, PLY.inner, PLY.back, PLY.top, "#44403c", 0.8, 0.72)}
+        <!-- Left & Right Sides (translucent X-ray) -->
+        ${iso.box(0, 0, 0, 10, 170, 122, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.42)}
+        ${iso.box(210, 0, 0, 10, 170, 122, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.42)}
 
-        <!-- Joinery Markers -->
-        ${[18, 82].map(z => `
-          ${iso.mark(16, 8, z, 2.3, 4.6, markerColor)}
-          ${iso.mark(46, 8, z, 2.3, 4.6, markerColor)}
-          ${iso.mark(264, 8, z, 2.3, 4.6, markerColor)}
-          ${iso.mark(294, 8, z, 2.3, 4.6, markerColor)}
+        <!-- Subtle joinery marks right on the mating lines -->
+        ${[16, 88].map(z => `
+          ${iso.mark(10, 6, z, 1.5, 2.8, markerColor)}
+          ${iso.mark(210, 6, z, 1.5, 2.8, markerColor)}
         `).join("")}
-        ${[13, 85].map(z => `
-          ${iso.mark(16, 160, z, 2.3, 4.6, markerColor)}
-          ${iso.mark(46, 160, z, 2.3, 4.6, markerColor)}
-          ${iso.mark(264, 160, z, 2.3, 4.6, markerColor)}
-          ${iso.mark(294, 160, z, 2.3, 4.6, markerColor)}
+        ${[14, 92].map(z => `
+          ${iso.mark(10, 164, z, 1.5, 2.8, markerColor)}
+          ${iso.mark(210, 164, z, 1.5, 2.8, markerColor)}
         `).join("")}
 
         <!-- Leader Callouts -->
-        ${iso.callout(346, 38, 240, 168, 18, "Top Stretchers", "start")}
-        ${iso.callout(346, 78, 246, 108, 105, "Back Panel", "start")}
-        ${iso.callout(346, 130, 230, 12, 40, "Bottom Panel", "start")}
-        ${iso.callout(72, 106, 8, 92, 0, "Side Panel", "end")}
+        ${iso.callout(342, 44, 175, 166, 15, "Top Stretchers", "start")}
+        ${iso.callout(342, 92, 160, 108, 106, "Back Panel (set forward)", "start")}
+        ${iso.callout(342, 150, 170, 8, 35, "Bottom Panel", "start")}
+        ${iso.callout(86, 102, 5, 92, 40, "Side Panel", "end")}
       </svg>
       <p style="margin:8px 0 0;font-size:11.5px;color:#44403c;line-height:1.45;">${instructionHtml}</p>
     </div>
   `;
 }
 
-// --- Optional Belfast Sink Load-Bearing Deck Card ---
+// --- Belfast Sink Load-Bearing Frame (Translucent X-Ray) ---
 
 function svgBelfastAssemblyCard(state) {
   const tC = state.materials.carcass.thickness;
-  const iso = createIso(420, 235, 280, 195, 130, 88, 20, 24);
+  const iso = createIso(440, 255, 230, 185, 130, 108, 20, 22);
   return `
     <div class="diagram-card" style="padding:12px;">
       <h4 style="margin:0 0 8px;font-size:13px;color:#1c1917;">Belfast Sink — Load-Bearing Frame</h4>
-      <svg viewBox="0 0 420 235" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
-        ${iso.box(0, 0, 0, 260, 16, 118, PLY.side, PLY.side, PLY.inner, PLY.stroke, 1.1, 0.96)}
-        ${iso.box(0, 16, 0, 16, 88, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.92)}
-        ${iso.box(244, 16, 0, 16, 88, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.92)}
-        ${iso.box(0, 104, 0, 260, 18, 118, PLY.side, PLY.side, PLY.top, "#1c1917", 1.2, 0.98)}
-        ${iso.box(8, 122, -16, 244, 56, 134, "#ffffff", "#f5f5f4", "#fafaf9", "#0284c7", 1.2, 0.9)}
-        ${iso.callout(344, 48, 246, 156, 30, "Ceramic Basin", "start")}
-        ${iso.callout(344, 96, 240, 114, 15, `${tC}mm Support Deck`, "start")}
-        ${iso.callout(344, 162, 230, 8, 25, "Full-Width Bottom", "start")}
+      <svg viewBox="0 0 440 255" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
+        <!-- Full-width bottom -->
+        ${iso.box(0, 0, 0, 220, 12, 118, PLY.back, "#c8bdb2", PLY.inner, "#292524", 0.9, 0.72)}
+        <!-- Sides sitting ON bottom (translucent) -->
+        ${iso.box(0, 12, 0, 10, 92, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.45)}
+        ${iso.box(210, 12, 0, 10, 92, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.45)}
+        <!-- Solid support deck resting ON TOP of sides -->
+        ${iso.box(0, 104, 0, 220, 14, 118, PLY.inner, PLY.back, PLY.top, "#1c1917", 1.0, 0.78)}
+        <!-- Ceramic basin -->
+        ${iso.box(8, 118, -14, 204, 56, 132, "#ffffff", "#f5f5f4", "#fafaf9", "#0284c7", 1.0, 0.7)}
+
+        ${iso.callout(340, 48, 206, 152, 24, "Ceramic Basin", "start")}
+        ${iso.callout(340, 98, 202, 111, 20, `${tC}mm Support Deck`, "start")}
+        ${iso.callout(340, 162, 198, 6, 28, "Full-Width Bottom", "start")}
       </svg>
       <p style="margin:8px 0 0;font-size:11.5px;color:#44403c;line-height:1.45;">Rest the solid support deck directly on top of both sides so basin weight transfers straight down into the bottom panel and adjustable legs. Open back allows waste plumbing.</p>
     </div>
   `;
 }
 
-// --- Step 2: Drawer Runner Installation ---
+// --- Step 2: Drawer Runner Installation (Translucent X-Ray) ---
 
 function svgRunnerInstallCard() {
-  const iso = createIso(420, 220, 240, 165, 175, 70, 18, 22);
+  const iso = createIso(440, 240, 220, 165, 165, 96, 20, 22);
   return `
     <div class="diagram-card" style="padding:12px;">
       <h4 style="margin:0 0 8px;font-size:13px;color:#1c1917;">Drawer Runner Installation</h4>
-      <svg viewBox="0 0 420 220" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
-        <!-- Interior carcass side & bottom -->
-        ${iso.box(0, 0, 0, 16, 155, 165, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.92)}
-        ${iso.box(16, 0, 0, 195, 16, 165, PLY.side, PLY.side, PLY.inner, PLY.stroke, 1.0, 0.95)}
+      <svg viewBox="0 0 440 240" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
+        <!-- Interior carcass side & bottom (translucent) -->
+        ${iso.box(0, 0, 0, 12, 155, 155, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.48)}
+        ${iso.box(12, 0, 0, 195, 12, 155, PLY.back, "#c8bdb2", PLY.inner, "#44403c", 0.85, 0.65)}
         <!-- 37mm setback vertical dashed line -->
         ${(() => {
-          const [x1, y1] = iso.p(17, 16, 24);
-          const [x2, y2] = iso.p(17, 152, 24);
-          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+          const [x1, y1] = iso.p(13, 12, 24);
+          const [x2, y2] = iso.p(13, 152, 24);
+          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="4,3"/>`;
         })()}
         <!-- Two drawer runners mounted level -->
-        ${iso.box(16, 44, 24, 9, 13, 132, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 0.9, 1)}
-        ${iso.box(16, 102, 24, 9, 13, 132, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 0.9, 1)}
-        ${iso.mark(25, 50, 42, 1.9, 1.9, "#334155")}
-        ${iso.mark(25, 50, 132, 1.9, 1.9, "#334155")}
-        ${iso.mark(25, 108, 42, 1.9, 1.9, "#334155")}
-        ${iso.mark(25, 108, 132, 1.9, 1.9, "#334155")}
+        ${iso.box(12, 44, 24, 8, 12, 122, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 0.85, 0.9)}
+        ${iso.box(12, 102, 24, 8, 12, 122, "#cbd5e1", "#94a3b8", "#e2e8f0", "#334155", 0.85, 0.9)}
+        ${iso.mark(20, 50, 42, 1.4, 1.4, "#1e293b")}
+        ${iso.mark(20, 50, 126, 1.4, 1.4, "#1e293b")}
+        ${iso.mark(20, 108, 42, 1.4, 1.4, "#1e293b")}
+        ${iso.mark(20, 108, 126, 1.4, 1.4, "#1e293b")}
 
-        ${iso.callout(326, 62, 24, 108, 92, "Drawer Runner", "start")}
-        ${iso.callout(326, 108, 17, 138, 24, "37mm Setback Line", "start")}
-        ${iso.callout(326, 148, 25, 50, 132, "Mounting Holes", "start")}
-        ${iso.callout(64, 118, 8, 80, 0, "Carcass Side", "end")}
+        ${iso.callout(332, 62, 19, 108, 88, "Drawer Runner", "start")}
+        ${iso.callout(332, 108, 13, 138, 24, "37mm Setback Line", "start")}
+        ${iso.callout(332, 148, 20, 50, 126, "Mounting Holes", "start")}
+        ${iso.callout(76, 118, 6, 80, 12, "Carcass Side", "end")}
       </svg>
       <p style="margin:8px 0 0;font-size:11.5px;color:#44403c;line-height:1.45;">Measure <strong>37mm setback</strong> from the front edge of the carcass side. Align runners dead level on drawer centerlines and fasten with Euro screws or 16mm pan-head wood screws into pre-drilled holes.</p>
     </div>
   `;
 }
 
-// --- Step 3: Drawer Box Assembly ---
+// --- Step 3: Drawer Box Assembly (Translucent X-Ray) ---
 
 function svgDrawerBoxCard(state) {
   const tD = state.materials.drawerBox.thickness;
   const hasDomino = state.tools.includes("domino_joiner");
   const hasPocket = state.tools.includes("pocket_hole_jig");
   const dom = getDominoSpec(state.dominoSizes, tD, ["5x30", "4x20", "6x40"]);
-  const iso = createIso(420, 220, 290, 110, 175, 76, 22, 24);
+  const iso = createIso(440, 230, 250, 95, 165, 96, 24, 24);
   const markerColor = hasDomino ? "#ea580c" : hasPocket ? "#dc2626" : "#57534e";
 
   return `
     <div class="diagram-card" style="padding:12px;">
       <h4 style="margin:0 0 8px;font-size:13px;color:#1c1917;">Drawer Box Assembly</h4>
-      <svg viewBox="0 0 420 220" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
-        <!-- Bottom Panel -->
-        ${iso.box(22, 10, 22, 246, 6, 132, PLY.inner, PLY.side, PLY.top, "#78716c", 0.9, 0.95)}
+      <svg viewBox="0 0 440 230" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
         <!-- Back Panel -->
-        ${iso.box(22, 0, 152, 246, 68, 12, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.92)}
-        <!-- Left & Right Sides (slightly exploded) -->
-        ${iso.box(0, 0, 18, 12, 68, 136, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.9)}
-        ${iso.box(278, 0, 18, 12, 68, 136, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.9)}
-        <!-- Front Panel (exploded slightly forward) -->
-        ${iso.box(22, 0, 0, 246, 68, 12, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.94)}
+        ${iso.box(10, 0, 144, 230, 68, 10, PLY.back, "#c8bdb2", PLY.inner, "#44403c", 0.8, 0.6)}
+        <!-- Bottom Panel -->
+        ${iso.box(10, 8, 10, 230, 6, 134, PLY.inner, PLY.back, PLY.top, "#57534e", 0.75, 0.7)}
+        <!-- Left & Right Sides (translucent) -->
+        ${iso.box(0, 0, 0, 10, 68, 154, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.44)}
+        ${iso.box(240, 0, 0, 10, 68, 154, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.44)}
+        <!-- Front Panel (translucent) -->
+        ${iso.box(10, 0, 0, 230, 68, 10, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.85, 0.5)}
 
-        <!-- Corner joinery markers -->
+        <!-- Subtle corner joinery marks -->
         ${[18, 52].map(y => `
-          ${iso.mark(12, y, 22, 2.1, 3.6, markerColor)}
-          ${iso.mark(278, y, 22, 2.1, 3.6, markerColor)}
-          ${iso.mark(12, y, 148, 2.1, 3.6, markerColor)}
-          ${iso.mark(278, y, 148, 2.1, 3.6, markerColor)}
+          ${iso.mark(10, y, 5, 1.4, 2.4, markerColor)}
+          ${iso.mark(240, y, 5, 1.4, 2.4, markerColor)}
+          ${iso.mark(10, y, 148, 1.4, 2.4, markerColor)}
+          ${iso.mark(240, y, 148, 1.4, 2.4, markerColor)}
         `).join("")}
 
-        ${iso.callout(340, 46, 250, 56, 158, "Drawer Back", "start")}
-        ${iso.callout(340, 96, 246, 13, 88, "Plywood Bottom", "start")}
-        ${iso.callout(66, 48, 6, 60, 80, "Drawer Sides", "end")}
-        ${iso.callout(66, 166, 30, 12, 4, "Drawer Front", "end")}
+        ${iso.callout(348, 46, 224, 56, 148, "Drawer Back", "start")}
+        ${iso.callout(348, 96, 210, 11, 88, "Plywood Bottom", "start")}
+        ${iso.callout(78, 52, 5, 56, 75, "Drawer Sides", "end")}
+        ${iso.callout(78, 166, 28, 16, 4, "Drawer Front", "end")}
       </svg>
       <p style="margin:8px 0 0;font-size:11.5px;color:#44403c;line-height:1.45;">${hasDomino
         ? `Drill Domino mortises (<strong>${dom.label}</strong> tenons, <strong>${dom.faceDepth}mm</strong> face / <strong>${dom.endDepth}mm</strong> end depth on ${tD}mm ply).`
@@ -247,41 +248,41 @@ function svgDrawerBoxCard(state) {
   `;
 }
 
-// --- Step 4: Shaker Door & 35mm Cup Hinge Installation ---
+// --- Step 4: Shaker Door & 35mm Cup Hinge Installation (Translucent X-Ray) ---
 
 function svgDoorAndHingeCard(state) {
   const { rules } = state;
-  const iso = createIso(420, 230, 260, 190, 130, 76, 18, 24);
+  const iso = createIso(440, 245, 250, 185, 130, 88, 18, 22);
   return `
     <div class="diagram-card" style="padding:12px;">
       <h4 style="margin:0 0 8px;font-size:13px;color:#1c1917;">Shaker Door &amp; Hinge Installation</h4>
-      <svg viewBox="0 0 420 230" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
-        <!-- Assembled Carcass shell -->
-        ${iso.box(0, 0, 0, 14, 168, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.9)}
-        ${iso.box(14, 0, 0, 142, 14, 118, PLY.side, PLY.side, PLY.inner, PLY.stroke, 1.0, 0.92)}
-        ${iso.box(14, 154, 0, 142, 14, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.92)}
-        ${iso.box(156, 0, 0, 14, 168, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.0, 0.9)}
+      <svg viewBox="0 0 440 245" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
+        <!-- Assembled Carcass shell (translucent) -->
+        ${iso.box(0, 0, 0, 10, 168, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.85, 0.42)}
+        ${iso.box(10, 0, 0, 136, 10, 118, PLY.back, "#c8bdb2", PLY.inner, "#44403c", 0.8, 0.6)}
+        ${iso.box(10, 158, 0, 136, 10, 118, PLY.inner, PLY.back, PLY.top, "#44403c", 0.8, 0.6)}
+        ${iso.box(146, 0, 0, 10, 168, 118, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.85, 0.45)}
         <!-- Hinged Shaker Door (swung open) -->
-        ${iso.box(176, 2, -16, 22, 164, 14, "#f5ede2", "#dcc9b2", "#faf5ef", "#0284c7", 1.1, 0.95)}
-        ${iso.box(228, 2, -16, 22, 164, 14, "#f5ede2", "#dcc9b2", "#faf5ef", "#0284c7", 1.1, 0.95)}
-        ${iso.box(198, 2, -16, 30, 22, 14, "#f5ede2", "#dcc9b2", "#faf5ef", "#0284c7", 1.1, 0.95)}
-        ${iso.box(198, 144, -16, 30, 22, 14, "#f5ede2", "#dcc9b2", "#faf5ef", "#0284c7", 1.1, 0.95)}
-        ${iso.box(198, 24, -12, 30, 120, 8, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0369a1", 0.9, 0.9)}
+        ${iso.box(164, 2, -16, 20, 164, 12, PLY.top, PLY.side, "#faf5ef", "#0284c7", 0.9, 0.72)}
+        ${iso.box(218, 2, -16, 20, 164, 12, PLY.top, PLY.side, "#faf5ef", "#0284c7", 0.9, 0.72)}
+        ${iso.box(184, 2, -16, 34, 20, 12, PLY.top, PLY.side, "#faf5ef", "#0284c7", 0.9, 0.72)}
+        ${iso.box(184, 146, -16, 34, 20, 12, PLY.top, PLY.side, "#faf5ef", "#0284c7", 0.9, 0.72)}
+        ${iso.box(184, 22, -12, 34, 124, 6, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0369a1", 0.75, 0.55)}
         <!-- 35mm Cup Hinge indicators -->
-        ${iso.mark(173, 30, -8, 4.2, 4.2, "#64748b")}
-        ${iso.mark(173, 138, -8, 4.2, 4.2, "#64748b")}
+        ${iso.mark(160, 30, -8, 3.0, 3.0, "#475569")}
+        ${iso.mark(160, 138, -8, 3.0, 3.0, "#475569")}
 
-        ${iso.callout(328, 52, 186, 152, -16, "Stile", "start")}
-        ${iso.callout(328, 86, 214, 156, -16, "Rail", "start")}
-        ${iso.callout(328, 128, 173, 138, -8, "35mm Cup Hinge", "start")}
-        ${iso.callout(328, 168, 156, 120, 24, "Mounting Plate (37mm)", "start")}
+        ${iso.callout(332, 52, 174, 152, -16, "Stile", "start")}
+        ${iso.callout(332, 86, 202, 158, -16, "Rail", "start")}
+        ${iso.callout(332, 128, 160, 138, -8, "35mm Cup Hinge", "start")}
+        ${iso.callout(332, 168, 150, 120, 24, "Mounting Plate (37mm)", "start")}
       </svg>
       <p style="margin:8px 0 0;font-size:11.5px;color:#44403c;line-height:1.45;">Cut <strong>${rules.grooveDepth}mm</strong> grooves in stiles/rails and dry-fit the centre panel with <strong>${rules.expansionGap}mm</strong> expansion gap/side. Drill 35mm hinge cups in door stiles (typically 100mm from ends, 21.5mm setback) and mount plates inside the carcass at <strong>37mm setback</strong>.</p>
     </div>
   `;
 }
 
-// --- Proportional 3D Isometric Unit Schematic ---
+// --- Proportional 3D Isometric Unit Schematic (Translucent X-Ray) ---
 
 function svgUnitSchematic(u) {
   const isSink = u.unitType === "sink_base";
@@ -295,23 +296,23 @@ function svgUnitSchematic(u) {
   const carcassH = isBelfast ? H - belfastSinkH : H;
 
   const parts = [];
-  parts.push(iso.box(0, 0, 0, W, carcassH, D, PLY.front, PLY.side, PLY.top, PLY.stroke, 1.2, 0.96));
+  parts.push(iso.box(0, 0, 0, W, carcassH, D, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.52));
 
   if (isBelfast) {
-    parts.push(iso.box(10, carcassH, -18, W - 20, belfastSinkH, D + 18, "#ffffff", "#f1f5f9", "#fafaf9", "#0284c7", 1.2, 0.95));
+    parts.push(iso.box(10, carcassH, -18, W - 20, belfastSinkH, D + 18, "#ffffff", "#f1f5f9", "#fafaf9", "#0284c7", 0.95, 0.72));
   }
 
   const pad = Math.min(28, W * 0.05);
   if (u.doorCount === 2) {
     const mid = W / 2;
-    parts.push(iso.box(pad, pad, -10, mid - pad - 4, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.0, 0.95));
-    parts.push(iso.box(mid + 4, pad, -10, mid - pad - 4, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.0, 0.95));
+    parts.push(iso.box(pad, pad, -10, mid - pad - 4, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 0.85, 0.68));
+    parts.push(iso.box(mid + 4, pad, -10, mid - pad - 4, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 0.85, 0.68));
   } else if (u.doorCount === 1) {
-    parts.push(iso.box(pad, pad, -10, W - pad * 2, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 1.0, 0.95));
+    parts.push(iso.box(pad, pad, -10, W - pad * 2, carcassH - pad * 2, 10, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0284c7", 0.85, 0.68));
   } else if (u.drawerCount > 0) {
     const each = (carcassH - pad * 2) / u.drawerCount;
     for (let i = 0; i < u.drawerCount; i++) {
-      parts.push(iso.box(pad, pad + i * each + 4, -10, W - pad * 2, Math.max(8, each - 8), 10, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 1.0, 0.95));
+      parts.push(iso.box(pad, pad + i * each + 4, -10, W - pad * 2, Math.max(8, each - 8), 10, "#fef3c7", "#fde68a", "#fffbeb", "#d97706", 0.85, 0.7));
     }
   }
 
@@ -342,7 +343,7 @@ export function buildAssemblyGuide(state, calc) {
     diagrams: carcassDiagrams
   });
 
-  // Step 2: Drawer Runner Installation (only if job has drawers)
+  // Step 2 & 3: Drawer Runner & Drawer Box Assembly (only if job has drawers)
   if (calc.totalDrawers > 0) {
     steps.push({
       order: n++,
@@ -351,7 +352,6 @@ export function buildAssemblyGuide(state, calc) {
       diagrams: [svgRunnerInstallCard()]
     });
 
-    // Step 3: Drawer Box Assembly
     steps.push({
       order: n++,
       title: "Drawer Box Assembly",
