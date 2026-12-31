@@ -24,6 +24,11 @@ export function getDrawerHeights(u, effectiveH) {
   return arr;
 }
 
+// True when a drawer front is tall enough to leave at least a 40mm centre panel
+export function isShakerDrawerFront(frontH, railWidth) {
+  return (frontH - 2 * railWidth) >= 40;
+}
+
 export function calculateProject(state) {
   const { rules, materials, units } = state;
   const parts = [];
@@ -126,7 +131,7 @@ export function calculateProject(state) {
       hardware.shelfPins += 4 * u.shelfCount * Q;
     }
 
-    // Vertical zones (custom drawerHeights drive top zone; doors fill remainder below)
+    // Vertical zones (custom drawerHeights drive top visible front zone; doors fill remainder below)
     const hasDrawers = u.drawerCount > 0;
     const hasDoors = u.doorCount > 0;
     const drwHeights = getDrawerHeights(u, effectiveH);
@@ -167,7 +172,7 @@ export function calculateProject(state) {
       hardware.mountingPlates += hingesPerDoor * doorCount * Q;
     }
 
-    // Drawers — grouped per individual zone height so cutlery & pan drawers get separate cut-list rows
+    // Drawers — visible front drives Shaker vs. Slab; internal box sits shorter behind it
     if (hasDrawers) {
       const runnerLen = pickRunnerLength(usableDepth);
       const boxOuterW = round1(internalW - 2 * rules.slideClearancePerSide);
@@ -177,31 +182,60 @@ export function calculateProject(state) {
         const dNum = idx + 1;
         const frontW = round1(W - 2 * rules.doorReveal);
         const frontH = round1(zoneH - 2 * rules.doorReveal);
-        const boxH = Math.max(70, Math.round(zoneH - 55));
+        // Internal drawer box is shorter than the visible front face (runner + top clearance)
+        const boxH = Math.max(70, Math.round(frontH - 50));
+        const useShaker = isShakerDrawerFront(frontH, rules.railWidth);
 
-        parts.push({
-          id: `${u.id}-DRW${dNum}-FR`, unitId: u.id,
-          label: `${u.label} ${isSink ? "False " : ""}Drawer ${dNum} Front`,
-          material: materials.frame, length: frontW, width: frontH, qty: 1 * Q,
-          notes: isSink ? "Fixed false front (sink bowl behind)" : `${zoneH}mm zone (top #${dNum})`
-        });
+        if (useShaker) {
+          const railL = round1((frontW - 2 * rules.stileWidth) + 2 * rules.grooveDepth);
+          const panelH = round1((frontH - 2 * rules.railWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+          const panelW = round1((frontW - 2 * rules.stileWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+
+          parts.push({
+            id: `${u.id}-DRW${dNum}-ST`, unitId: u.id,
+            label: `${u.label} Drawer ${dNum} Front Stile`,
+            material: materials.frame, length: frontH, width: rules.stileWidth, qty: 2 * Q,
+            notes: `Shaker front (${frontW}×${frontH}mm)`
+          });
+          parts.push({
+            id: `${u.id}-DRW${dNum}-RL`, unitId: u.id,
+            label: `${u.label} Drawer ${dNum} Front Rail`,
+            material: materials.frame, length: railL, width: rules.railWidth, qty: 2 * Q,
+            notes: `Incl. 2×${rules.grooveDepth}mm tenons`
+          });
+          parts.push({
+            id: `${u.id}-DRW${dNum}-PN`, unitId: u.id,
+            label: `${u.label} Drawer ${dNum} Centre Panel`,
+            material: materials.panel, length: panelH, width: panelW, qty: 1 * Q,
+            notes: `${rules.expansionGap}mm expansion gap/side`
+          });
+        } else {
+          parts.push({
+            id: `${u.id}-DRW${dNum}-FR`, unitId: u.id,
+            label: `${u.label} ${isSink ? "False " : ""}Drawer ${dNum} Slab Front`,
+            material: materials.frame, length: frontW, width: frontH, qty: 1 * Q,
+            notes: isSink
+              ? "Fixed false front (sink bowl behind)"
+              : `Slab front (too shallow for ${rules.railWidth}mm Shaker rails)`
+          });
+        }
 
         if (!isSink) {
           parts.push({
             id: `${u.id}-DRW${dNum}-SD`, unitId: u.id,
-            label: `${u.label} Drawer ${dNum} Side`,
+            label: `${u.label} Drawer ${dNum} Box Side`,
             material: materials.drawerBox, length: runnerLen, width: boxH, qty: 2 * Q,
-            notes: `${runnerLen}mm runner`
+            notes: `${runnerLen}mm runner (shorter than ${frontH}mm front)`
           });
           parts.push({
             id: `${u.id}-DRW${dNum}-FB`, unitId: u.id,
-            label: `${u.label} Drawer ${dNum} Front/Back`,
+            label: `${u.label} Drawer ${dNum} Box Front/Back`,
             material: materials.drawerBox, length: boxFBW, width: boxH, qty: 2 * Q,
             notes: `Clearance ${rules.slideClearancePerSide}mm/side`
           });
           parts.push({
             id: `${u.id}-DRW${dNum}-BT`, unitId: u.id,
-            label: `${u.label} Drawer ${dNum} Bottom`,
+            label: `${u.label} Drawer ${dNum} Box Bottom`,
             material: materials.back, length: runnerLen, width: boxFBW, qty: 1 * Q,
             notes: "Fits between box walls"
           });
