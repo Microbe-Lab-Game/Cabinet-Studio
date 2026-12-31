@@ -242,12 +242,22 @@ function renderActiveTab(calc) {
                 <rect x="${padLeft}" y="${padTop}" width="${sL}" height="${sW}" fill="#f1f5f9" stroke="#334155" stroke-width="6" />
 
                 ${s.placements.map(p => {
-                  const showDims = p.w > 180 && p.h > 95;
+                  const cx = padLeft + p.x + p.w / 2;
+                  const cy = padTop + p.y + p.h / 2;
+                  const isPortrait = p.h > p.w;
+                  const longSide = isPortrait ? p.h : p.w;
+                  const shortSide = isPortrait ? p.w : p.h;
+                  const showDims = longSide > 180 && shortSide > 75;
+                  const idFontSize = Math.min(38, Math.max(16, shortSide * 0.42));
+                  const dimFontSize = Math.min(28, Math.max(13, shortSide * 0.3));
+                  const transform = isPortrait ? `transform="rotate(-90 ${cx} ${cy})"` : "";
                   return `
                     <g>
                       <rect x="${padLeft + p.x}" y="${padTop + p.y}" width="${p.w}" height="${p.h}" fill="#e0f2fe" stroke="#0284c7" stroke-width="4" />
-                      <text x="${padLeft + p.x + p.w / 2}" y="${padTop + p.y + p.h / 2 - (showDims ? 16 : 0)}" fill="#0f172a" font-size="38" font-weight="600" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
-                      ${showDims ? `<text x="${padLeft + p.x + p.w / 2}" y="${padTop + p.y + p.h / 2 + 26}" fill="#0369a1" font-size="30" text-anchor="middle" dominant-baseline="middle">${p.w} × ${p.h}</text>` : ""}
+                      <g ${transform}>
+                        <text x="${cx}" y="${cy - (showDims ? idFontSize * 0.45 : 0)}" fill="#0f172a" font-size="${idFontSize.toFixed(0)}" font-weight="600" text-anchor="middle" dominant-baseline="middle">${p.id}${p.rotated ? " (R)" : ""}</text>
+                        ${showDims ? `<text x="${cx}" y="${cy + idFontSize * 0.55}" fill="#0369a1" font-size="${dimFontSize.toFixed(0)}" text-anchor="middle" dominant-baseline="middle">${p.w} × ${p.h}</text>` : ""}
+                      </g>
                     </g>
                   `;
                 }).join("")}
