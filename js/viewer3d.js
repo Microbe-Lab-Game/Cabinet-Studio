@@ -64,24 +64,37 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
 
   const faces = [];
 
-  function pushFace(pts, fill, stroke) {
-    const t = pts.map(p => transformPt(p[0], p[1], p[2]));
+  function pushFace(pts, fill, stroke, hingePivot = null, hingeAngle = 0) {
+    const t = pts.map(p => {
+      let [px, py, pz] = p;
+      if (hingePivot && hingeAngle !== 0) {
+        const lx = px - hingePivot.x;
+        const lz = pz - hingePivot.z;
+        const ca = Math.cos(hingeAngle);
+        const sa = Math.sin(hingeAngle);
+        // +angle rotates +X (left-hinged door) outward into +Z
+        // -angle rotates -X (right-hinged door) outward into +Z
+        px = hingePivot.x + lx * ca - lz * sa;
+        pz = hingePivot.z + lx * sa + lz * ca;
+      }
+      return transformPt(px, py, pz);
+    });
     const depth = (t[0].z + t[1].z + t[2].z + t[3].z) / 4;
     faces.push({ pts: t, depth, fill, stroke });
   }
 
-  function addBox(x, y, z, bw, bh, bd, fill = "#e2e8f0", stroke = "#334155") {
+  function addBox(x, y, z, bw, bh, bd, fill = "#e2e8f0", stroke = "#334155", hingePivot = null, hingeAngle = 0) {
     if (bw <= 0 || bh <= 0 || bd <= 0) return;
     const x1 = x + bw, y1 = y + bh, z1 = z + bd;
     // Front (+Z) & Back (-Z)
-    pushFace([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]], fill, stroke);
-    pushFace([[x, y, z], [x, y1, z], [x1, y1, z], [x1, y, z]], fill, stroke);
+    pushFace([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]], fill, stroke, hingePivot, hingeAngle);
+    pushFace([[x, y, z], [x, y1, z], [x1, y1, z], [x1, y, z]], fill, stroke, hingePivot, hingeAngle);
     // Left (-X) & Right (+X)
-    pushFace([[x, y, z], [x, y, z1], [x, y1, z1], [x, y1, z]], fill, stroke);
-    pushFace([[x1, y, z], [x1, y1, z], [x1, y1, z1], [x1, y, z1]], fill, stroke);
+    pushFace([[x, y, z], [x, y, z1], [x, y1, z1], [x, y1, z]], fill, stroke, hingePivot, hingeAngle);
+    pushFace([[x1, y, z], [x1, y1, z], [x1, y1, z1], [x1, y, z1]], fill, stroke, hingePivot, hingeAngle);
     // Top (+Y) & Bottom (-Y)
-    pushFace([[x, y1, z], [x, y1, z1], [x1, y1, z1], [x1, y1, z]], fill, stroke);
-    pushFace([[x, y, z], [x1, y, z], [x1, y, z1], [x, y, z1]], fill, stroke);
+    pushFace([[x, y1, z], [x, y1, z1], [x1, y1, z1], [x1, y1, z]], fill, stroke, hingePivot, hingeAngle);
+    pushFace([[x, y, z], [x1, y, z], [x1, y, z1], [x, y, z1]], fill, stroke, hingePivot, hingeAngle);
   }
 
   let x0 = 0;
@@ -107,7 +120,6 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
     // Top stretchers / Sink apron / Belfast support deck
     if (isBelfast) {
       addBox(x0, effectiveH - tC, rules.serviceVoid, u.width, tC, usableDepth + tB, "#cbd5e1", "#0f172a");
-      // Ceramic Belfast basin resting on the support deck
       addBox(x0 + 8, effectiveH, rules.serviceVoid, u.width - 16, belfastSinkH, u.depth - rules.serviceVoid + 12, "#ffffff", "#0284c7");
     } else if (isSink) {
       addBox(x0 + tC, effectiveH - rules.topStretcherWidth, u.depth - tC, internalW, rules.topStretcherWidth, tC, "#e2e8f0", "#334155");
@@ -138,7 +150,7 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
     const drwZoneH = drwHeights.reduce((sum, v) => sum + v, 0);
     const doorZoneH = hasDoors ? Math.max(0, effectiveH - drwZoneH) : 0;
 
-    // Shaker Doors
+    // Shaker Doors — hinged outward rotation (left-hinged: +angle, right-hinged: -angle)
     if (hasDoors && doorZoneH > 0) {
       const doorCount = u.doorCount === 2 ? 2 : 1;
       const doorW = doorCount === 2
@@ -147,21 +159,24 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
       const doorH = doorZoneH - 2 * rules.doorReveal;
       const stW = Math.min(rules.stileWidth, doorW * 0.35);
       const rlW = Math.min(rules.railWidth, doorH * 0.35);
-      const swingOffset = open * Math.min(180, doorW * 0.32);
+      const maxSwingRad = 1.45; // ~83° outward swing
 
       for (let d = 0; d < doorCount; d++) {
         const dx = doorCount === 2
           ? x0 + rules.doorReveal + d * (doorW + rules.doorReveal)
           : x0 + rules.doorReveal;
         const dy = rules.doorReveal;
-        const dz = u.depth + swingOffset;
+        const dz = u.depth;
 
-        // Outer Shaker frame + recessed centre panel
-        addBox(dx, dy, dz, stW, doorH, tF, "#ffffff", "#0284c7");
-        addBox(dx + doorW - stW, dy, dz, stW, doorH, tF, "#ffffff", "#0284c7");
-        addBox(dx + stW, dy, dz, doorW - 2 * stW, rlW, tF, "#ffffff", "#0284c7");
-        addBox(dx + stW, dy + doorH - rlW, dz, doorW - 2 * stW, rlW, tF, "#ffffff", "#0284c7");
-        addBox(dx + stW, dy + rlW, dz + 2, doorW - 2 * stW, doorH - 2 * rlW, Math.max(4, tF - 6), "#e0f2fe", "#0369a1");
+        const isRightHinged = doorCount === 2 ? d === 1 : u.hingeSide === "right";
+        const hingePivot = { x: isRightHinged ? dx + doorW : dx, z: dz };
+        const hingeAngle = isRightHinged ? -open * maxSwingRad : open * maxSwingRad;
+
+        addBox(dx, dy, dz, stW, doorH, tF, "#ffffff", "#0284c7", hingePivot, hingeAngle);
+        addBox(dx + doorW - stW, dy, dz, stW, doorH, tF, "#ffffff", "#0284c7", hingePivot, hingeAngle);
+        addBox(dx + stW, dy, dz, doorW - 2 * stW, rlW, tF, "#ffffff", "#0284c7", hingePivot, hingeAngle);
+        addBox(dx + stW, dy + doorH - rlW, dz, doorW - 2 * stW, rlW, tF, "#ffffff", "#0284c7", hingePivot, hingeAngle);
+        addBox(dx + stW, dy + rlW, dz + 2, doorW - 2 * stW, doorH - 2 * rlW, Math.max(4, tF - 6), "#e0f2fe", "#0369a1", hingePivot, hingeAngle);
       }
     }
 
