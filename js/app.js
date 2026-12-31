@@ -78,6 +78,8 @@ function renderActiveTab(calc) {
       ${state.units.map((u, idx) => {
         const meta = UNIT_TYPE_META[u.unitType] || UNIT_TYPE_META.base_cupboard;
         const mismatch = u.construction !== meta.suggestedConstruction;
+        const isSinkUnit = u.unitType === "sink_base" || u.unitType === "belfast_sink";
+        const effectiveTop = u.topStyle || (u.unitType === "wall_cabinet" ? "solid_top" : "stretchers");
         return `
           <div class="card">
             <div class="unit-row">
@@ -95,6 +97,12 @@ function renderActiveTab(calc) {
                 <select data-u-idx="${idx}" data-u-key="construction">
                   <option value="full_height_sides" ${u.construction === "full_height_sides" ? "selected" : ""}>Full-height sides</option>
                   <option value="full_width_bottom" ${u.construction === "full_width_bottom" ? "selected" : ""}>Full-width bottom</option>
+                </select>
+              </div>
+              <div class="field"><label>Top</label>
+                <select data-u-idx="${idx}" data-u-key="topStyle" ${isSinkUnit ? "disabled" : ""}>
+                  <option value="stretchers" ${effectiveTop === "stretchers" ? "selected" : ""}>Stretchers</option>
+                  <option value="solid_top" ${effectiveTop === "solid_top" ? "selected" : ""}>Solid Top</option>
                 </select>
               </div>
               <div class="field"><label>Doors</label>
@@ -347,7 +355,7 @@ tabContent.addEventListener("click", e => {
     state.units.push({
       id: `U${nextNum}`, label: `Unit ${nextNum}`, qty: 1, unitType: "base_cupboard",
       width: 600, height: 720, depth: 560, construction: "full_height_sides",
-      doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
+      topStyle: "stretchers", doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
     });
     renderAll();
   }
@@ -422,6 +430,7 @@ tabContent.addEventListener("input", e => {
         const isTall = u.unitType === "tall_pantry" || u.unitType === "appliance_housing";
         u.height = meta.defaultHeight || (isTall ? 2150 : 720);
         u.depth = meta.defaultDepth || (u.unitType === "wall_cabinet" ? 300 : 560);
+        u.topStyle = meta.defaultTopStyle || (u.unitType === "wall_cabinet" ? "solid_top" : "stretchers");
         if (u.unitType === "sink_base" || u.unitType === "belfast_sink") u.shelfCount = 0;
         if (u.unitType === "tall_pantry" && u.shelfCount < 3) u.shelfCount = 4;
       }
