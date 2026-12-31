@@ -102,7 +102,7 @@ export function createDefaultState() {
       panel: { id: "panel", role: "Door Centre Panel", name: "9mm Ply", thickness: 9, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
       drawerBox: { id: "drawerBox", role: "Drawer Box", name: "15mm Birch Ply", thickness: 15, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 }
     },
-    tools: ["track_saw", "router_table", "pocket_hole_jig"],
+    tools: ["track_saw", "router_table", "domino_joiner", "pocket_hole_jig"],
     dominoSizes: ["5x30", "6x40", "8x40"],
     units: [
       {
@@ -114,7 +114,7 @@ export function createDefaultState() {
         id: "U2", label: "3-Drawer Bank", qty: 1, unitType: "drawer_bank",
         width: 800, height: 720, depth: 560, construction: "full_height_sides",
         doorCount: 0, hingeSide: "left", drawerCount: 3, shelfCount: 0,
-        drawerHeights: [140, 140, 140]
+        drawerHeights: [240, 240, 240]
       },
       {
         id: "U3", label: "Double Cupboard", qty: 1, unitType: "base_cupboard",
