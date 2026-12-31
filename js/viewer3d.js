@@ -1,4 +1,4 @@
-import { getDrawerHeights } from "./engine.js";
+import { getDrawerHeights, isShakerDrawerFront } from "./engine.js";
 
 export function renderWireframe(canvas, state, rotY, rotX, zoom = 1, panX = 0, panY = 0) {
   const ctx = canvas.getContext("2d");
