@@ -56,6 +56,7 @@ export function calculateProject(state) {
     const tD = materials.drawerBox.thickness;
     const isSink = u.unitType === "sink_base";
     const isBelfast = u.unitType === "belfast_sink";
+    const isSolidTop = !isSink && !isBelfast && (u.topStyle === "solid_top" || (!u.topStyle && u.unitType === "wall_cabinet"));
     const belfastSinkH = isBelfast ? 250 : 0;
     const effectiveH = isBelfast ? H - belfastSinkH : H;
 
@@ -80,7 +81,7 @@ export function calculateProject(state) {
     });
     addEdge(materials.carcass.name, materials.carcass.edgeBandMm, bottomW * Q);
 
-    // Top stretchers (or solid load-bearing deck for Belfast sink)
+    // Top stretchers / Solid finished top / Sink apron / Belfast support deck
     if (isBelfast) {
       parts.push({
         id: `${u.id}-DECK`, unitId: u.id, label: `${u.label} Support Deck`,
@@ -99,6 +100,14 @@ export function calculateProject(state) {
         material: materials.carcass, length: internalW, width: rules.topStretcherWidth, qty: 1 * Q,
         notes: "Rear top tie rail"
       });
+      hardware.carcassFasteners += 16 * Q;
+    } else if (isSolidTop) {
+      parts.push({
+        id: `${u.id}-TOP`, unitId: u.id, label: `${u.label} Solid Top Panel`,
+        material: materials.carcass, length: bottomW, width: usableDepth, qty: 1 * Q,
+        notes: "Finished full top panel"
+      });
+      addEdge(materials.carcass.name, materials.carcass.edgeBandMm, bottomW * Q);
       hardware.carcassFasteners += 16 * Q;
     } else {
       parts.push({
@@ -182,7 +191,6 @@ export function calculateProject(state) {
         const dNum = idx + 1;
         const frontW = round1(W - 2 * rules.doorReveal);
         const frontH = round1(zoneH - 2 * rules.doorReveal);
-        // Internal drawer box is shorter than the visible front face (runner + top clearance)
         const boxH = Math.max(70, Math.round(frontH - 50));
         const useShaker = isShakerDrawerFront(frontH, rules.railWidth);
 
