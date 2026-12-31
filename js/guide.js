@@ -132,47 +132,66 @@ function svgCarcassExploded(u, unitParts) {
   `;
 }
 
-// --- Section 2: Exploded Drawer Box View ---
+// --- Section 2: Exploded Drawer Box + Matching Front Panel (Slab or Shaker) ---
 
-function svgDrawerExploded(u, unitParts) {
+function svgDrawerExploded(u, unitParts, dNum = 1) {
   const isSink = u.unitType === "sink_base";
-  const frId = findPartId(unitParts, "-DRW-FR", `${u.id}-DRW-FR`);
-  const sdId = findPartId(unitParts, "-DRW-SD", `${u.id}-DRW-SD`);
-  const fbId = findPartId(unitParts, "-DRW-FB", `${u.id}-DRW-FB`);
-  const btId = findPartId(unitParts, "-DRW-BT", `${u.id}-DRW-BT`);
+  const prefix = `-DRW${dNum}`;
+  const isShaker = unitParts.some(p => p.id.endsWith(`${prefix}-ST`));
 
-  const iso = createIso(440, 215, 290, 105, 175, 96, 20, 20);
+  const frId = findPartId(unitParts, `${prefix}-FR`, `${u.id}${prefix}-FR`);
+  const stId = findPartId(unitParts, `${prefix}-ST`, `${u.id}${prefix}-ST`);
+  const rlId = findPartId(unitParts, `${prefix}-RL`, `${u.id}${prefix}-RL`);
+  const pnId = findPartId(unitParts, `${prefix}-PN`, `${u.id}${prefix}-PN`);
+  const sdId = findPartId(unitParts, `${prefix}-SD`, `${u.id}${prefix}-SD`);
+  const fbId = findPartId(unitParts, `${prefix}-FB`, `${u.id}${prefix}-FB`);
+  const btId = findPartId(unitParts, `${prefix}-BT`, `${u.id}${prefix}-BT`);
+
+  const iso = createIso(440, 225, 290, 120, 185, 96, 20, 20);
 
   return `
     <div class="diagram-card" style="padding:12px;">
-      <h4 style="margin:0 0 8px;font-size:13px;color:#0f172a;">Drawer — Exploded Part IDs</h4>
-      <svg viewBox="0 0 440 215" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
+      <h4 style="margin:0 0 8px;font-size:13px;color:#0f172a;">Drawer ${dNum} — ${isShaker ? "Shaker Front" : "Slab Front"} &amp; Box IDs</h4>
+      <svg viewBox="0 0 440 225" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
         ${!isSink ? `
-          <!-- Drawer bottom -->
-          ${iso.box(24, 8, 24, 242, 6, 128, PLY.inner, PLY.back, PLY.top, "#57534e", 0.8, 0.92)}
+          <!-- Drawer bottom (shorter internal box) -->
+          ${iso.box(24, 14, 28, 242, 6, 124, PLY.inner, PLY.back, PLY.top, "#57534e", 0.8, 0.92)}
           <!-- Drawer back -->
-          ${iso.box(24, 0, 152, 242, 64, 12, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.95)}
+          ${iso.box(24, 8, 152, 242, 58, 12, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.95)}
           <!-- Drawer left & right sides (exploded out) -->
-          ${iso.box(0, 0, 20, 12, 64, 132, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.94)}
-          ${iso.box(278, 0, 20, 12, 64, 132, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.94)}
+          ${iso.box(0, 8, 24, 12, 58, 128, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.94)}
+          ${iso.box(278, 8, 24, 12, 58, 128, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.94)}
           <!-- Drawer inner front -->
-          ${iso.box(24, 0, 8, 242, 64, 12, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.95)}
+          ${iso.box(24, 8, 12, 242, 58, 12, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.9, 0.95)}
         ` : ""}
-        <!-- Applied drawer front (or false front on sink base) -->
-        ${iso.box(16, -4, -18, 258, 72, 12, "#f5ede2", PLY.side, "#faf5ef", "#d97706", 1.0, 0.96)}
 
-        <!-- Leader Callouts -->
-        ${iso.callout(76, 156, 36, 20, -14, frId, "end")}
+        ${isShaker ? `
+          <!-- 5-Piece Shaker Drawer Front (taller than internal box) -->
+          ${iso.box(14, -4, -22, 22, 92, 12, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.95, 0.96)}
+          ${iso.box(254, -4, -22, 22, 92, 12, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.95, 0.96)}
+          ${iso.box(36, -4, -22, 218, 20, 12, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.95, 0.96)}
+          ${iso.box(36, 68, -22, 218, 20, 12, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.95, 0.96)}
+          ${iso.box(36, 16, -18, 218, 52, 6, "#e0f2fe", "#bae6fd", "#f0f9ff", "#0369a1", 0.85, 0.92)}
+          ${iso.callout(76, 160, 22, 28, -22, stId, "end")}
+          ${iso.callout(76, 122, 120, 78, -22, rlId, "end")}
+          ${iso.callout(350, 182, 160, 40, -18, pnId, "start")}
+        ` : `
+          <!-- Flat Slab Drawer Front (taller than internal box) -->
+          ${iso.box(14, -4, -22, 262, 84, 12, "#f5ede2", PLY.side, "#faf5ef", "#d97706", 1.0, 0.96)}
+          ${iso.callout(76, 164, 36, 26, -18, frId, "end")}
+        `}
+
         ${!isSink ? `
-          ${iso.callout(76, 52, 6, 50, 76, sdId, "end")}
+          ${iso.callout(76, 52, 6, 48, 76, sdId, "end")}
           ${iso.callout(350, 46, 224, 52, 158, fbId, "start")}
-          ${iso.callout(350, 96, 220, 11, 86, btId, "start")}
-          ${iso.callout(350, 146, 284, 38, 60, sdId, "start")}
+          ${iso.callout(350, 96, 220, 17, 86, btId, "start")}
+          ${iso.callout(350, 140, 284, 38, 60, sdId, "start")}
         ` : ""}
       </svg>
     </div>
   `;
 }
+
 
 // --- Section 3: Exploded Shaker Door View ---
 
@@ -220,8 +239,11 @@ export function buildAssemblyGuide(state, calc) {
     const diagrams = [svgCarcassExploded(u, unitParts)];
 
     if (u.drawerCount > 0) {
-      diagrams.push(svgDrawerExploded(u, unitParts));
+      for (let d = 1; d <= u.drawerCount; d++) {
+        diagrams.push(svgDrawerExploded(u, unitParts, d));
+      }
     }
+
     if (u.doorCount > 0) {
       diagrams.push(svgDoorExploded(u, unitParts));
     }
