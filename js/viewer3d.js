@@ -31,7 +31,6 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
   const tD = materials.drawerBox.thickness;
   const open = state.openAmount || 0;
 
-  // Compute total scene span for automatic centering & scaling
   const gap = 80;
   const totalW = units.reduce((sum, u) => sum + u.width, 0) + gap * Math.max(0, units.length - 1);
   const maxH = Math.max(...units.map(u => u.height), 720);
@@ -72,8 +71,6 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
         const lz = pz - hingePivot.z;
         const ca = Math.cos(hingeAngle);
         const sa = Math.sin(hingeAngle);
-        // +angle rotates +X (left-hinged door) outward into +Z
-        // -angle rotates -X (right-hinged door) outward into +Z
         px = hingePivot.x + lx * ca - lz * sa;
         pz = hingePivot.z + lx * sa + lz * ca;
       }
@@ -86,13 +83,10 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
   function addBox(x, y, z, bw, bh, bd, fill = "#e2e8f0", stroke = "#334155", hingePivot = null, hingeAngle = 0) {
     if (bw <= 0 || bh <= 0 || bd <= 0) return;
     const x1 = x + bw, y1 = y + bh, z1 = z + bd;
-    // Front (+Z) & Back (-Z)
     pushFace([[x, y, z1], [x1, y, z1], [x1, y1, z1], [x, y1, z1]], fill, stroke, hingePivot, hingeAngle);
     pushFace([[x, y, z], [x, y1, z], [x1, y1, z], [x1, y, z]], fill, stroke, hingePivot, hingeAngle);
-    // Left (-X) & Right (+X)
     pushFace([[x, y, z], [x, y, z1], [x, y1, z1], [x, y1, z]], fill, stroke, hingePivot, hingeAngle);
     pushFace([[x1, y, z], [x1, y1, z], [x1, y1, z1], [x1, y, z1]], fill, stroke, hingePivot, hingeAngle);
-    // Top (+Y) & Bottom (-Y)
     pushFace([[x, y1, z], [x, y1, z1], [x1, y1, z1], [x1, y1, z]], fill, stroke, hingePivot, hingeAngle);
     pushFace([[x, y, z], [x1, y, z], [x1, y, z1], [x, y, z1]], fill, stroke, hingePivot, hingeAngle);
   }
@@ -101,6 +95,7 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
   for (const u of units) {
     const isSink = u.unitType === "sink_base";
     const isBelfast = u.unitType === "belfast_sink";
+    const isSolidTop = !isSink && !isBelfast && (u.topStyle === "solid_top" || (!u.topStyle && u.unitType === "wall_cabinet"));
     const belfastSinkH = isBelfast ? 250 : 0;
     const effectiveH = isBelfast ? u.height - belfastSinkH : u.height;
     const usableDepth = Math.max(80, u.depth - rules.serviceVoid - tB);
@@ -117,13 +112,15 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
     // Bottom panel (set forward by service void)
     addBox(bottomX, 0, rules.serviceVoid, bottomW, tC, usableDepth + tB, "#e2e8f0", "#334155");
 
-    // Top stretchers / Sink apron / Belfast support deck
+    // Top stretchers / Solid finished top / Sink apron / Belfast support deck
     if (isBelfast) {
       addBox(x0, effectiveH - tC, rules.serviceVoid, u.width, tC, usableDepth + tB, "#cbd5e1", "#0f172a");
       addBox(x0 + 8, effectiveH, rules.serviceVoid, u.width - 16, belfastSinkH, u.depth - rules.serviceVoid + 12, "#ffffff", "#0284c7");
     } else if (isSink) {
       addBox(x0 + tC, effectiveH - rules.topStretcherWidth, u.depth - tC, internalW, rules.topStretcherWidth, tC, "#e2e8f0", "#334155");
       addBox(x0 + tC, effectiveH - tC, rules.serviceVoid, internalW, tC, rules.topStretcherWidth, "#e2e8f0", "#334155");
+    } else if (isSolidTop) {
+      addBox(bottomX, effectiveH - tC, rules.serviceVoid, bottomW, tC, usableDepth + tB, "#e2e8f0", "#334155");
     } else {
       addBox(x0 + tC, effectiveH - tC, rules.serviceVoid, internalW, tC, rules.topStretcherWidth, "#e2e8f0", "#334155");
       addBox(x0 + tC, effectiveH - tC, u.depth - rules.topStretcherWidth, internalW, tC, rules.topStretcherWidth, "#e2e8f0", "#334155");
@@ -143,14 +140,14 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
       }
     }
 
-    // Vertical zones (custom drawerHeights drive top visible front zone; doors fill remainder below)
+    // Vertical zones
     const hasDrawers = u.drawerCount > 0;
     const hasDoors = u.doorCount > 0;
     const drwHeights = getDrawerHeights(u, effectiveH);
     const drwZoneH = drwHeights.reduce((sum, v) => sum + v, 0);
     const doorZoneH = hasDoors ? Math.max(0, effectiveH - drwZoneH) : 0;
 
-    // Shaker Doors — hinged outward rotation (left-hinged: +angle, right-hinged: -angle)
+    // Shaker Doors — hinged outward rotation
     if (hasDoors && doorZoneH > 0) {
       const doorCount = u.doorCount === 2 ? 2 : 1;
       const doorW = doorCount === 2
@@ -159,7 +156,7 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
       const doorH = doorZoneH - 2 * rules.doorReveal;
       const stW = Math.min(rules.stileWidth, doorW * 0.35);
       const rlW = Math.min(rules.railWidth, doorH * 0.35);
-      const maxSwingRad = 1.45; // ~83° outward swing
+      const maxSwingRad = 1.45;
 
       for (let d = 0; d < doorCount; d++) {
         const dx = doorCount === 2
@@ -205,7 +202,6 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
           addBox(bx + tD, by, bz + tD, boxOuterW - 2 * tD, tB, boxD - tD, "#fffbeb", "#b45309");
         }
 
-        // Matching Shaker front if tall enough; otherwise flat slab front
         const fx = x0 + rules.doorReveal;
         if (isShakerDrawerFront(frontH, rules.railWidth)) {
           const stW = rules.stileWidth;
@@ -225,7 +221,6 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
     x0 += u.width + gap;
   }
 
-  // Painter's algorithm sort (back to front)
   faces.sort((a, b) => a.depth - b.depth);
 
   ctx.lineJoin = "round";
