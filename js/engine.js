@@ -151,11 +151,13 @@ export function calculateProject(state) {
     const drawerZoneH = drwHeights.reduce((sum, h) => sum + h, 0);
     const doorZoneH = hasDoors ? Math.max(0, effectiveH - drawerZoneH) : 0;
 
-    // Doors
+        // Doors
     if (hasDoors && doorZoneH > 0) {
       const doorCount = u.doorCount === 2 ? 2 : 1;
       const ffW = doorStyle === "inframe_shaker" ? (rules.inFrameWidth || 25) : 0;
       const ffRev = doorStyle === "inframe_shaker" ? (rules.inFrameReveal || 2) : 0;
+
+      let doorH = 0;
 
       if (doorStyle === "inframe_shaker") {
         const innerW = W - 2 * ffW;
@@ -173,7 +175,7 @@ export function calculateProject(state) {
         const doorW = doorCount === 2
           ? round1((innerW - 3 * ffRev) / 2)
           : round1(innerW - 2 * ffRev);
-        const doorH = round1(innerH - 2 * ffRev);
+        doorH = round1(innerH - 2 * ffRev);
         const railL = round1((doorW - 2 * rules.stileWidth) + 2 * rules.grooveDepth);
         const panelH = round1((doorH - 2 * rules.railWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
         const panelW = round1((doorW - 2 * rules.stileWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
@@ -197,7 +199,7 @@ export function calculateProject(state) {
         const doorW = doorCount === 2
           ? round1((W - 3 * rules.doorReveal) / 2)
           : round1(W - 2 * rules.doorReveal);
-        const doorH = round1(doorZoneH - 2 * rules.doorReveal);
+        doorH = round1(doorZoneH - 2 * rules.doorReveal);
 
         if (doorStyle === "slab") {
           parts.push({
