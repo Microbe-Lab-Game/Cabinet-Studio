@@ -10,7 +10,6 @@ function pickRunnerLength(usableDepth) {
   return STANDARD_RUNNERS[0];
 }
 
-// Resolves top-to-bottom drawer zone heights in mm for any unit
 export function getDrawerHeights(u, effectiveH) {
   if (!u.drawerCount || u.drawerCount <= 0) return [];
   const hasDoors = u.doorCount > 0;
@@ -24,9 +23,13 @@ export function getDrawerHeights(u, effectiveH) {
   return arr;
 }
 
-// True when a drawer front is tall enough to leave at least a 40mm centre panel
-export function isShakerDrawerFront(frontH, railWidth) {
+export function isShakerDrawerFront(frontH, railWidth, doorStyle = "shaker") {
+  if (doorStyle === "slab" || doorStyle === "jpull") return false;
   return (frontH - 2 * railWidth) >= 40;
+}
+
+export function getUnitDoorStyle(u) {
+  return u.doorStyle || "shaker";
 }
 
 export function calculateProject(state) {
@@ -54,6 +57,7 @@ export function calculateProject(state) {
     const tC = materials.carcass.thickness;
     const tB = materials.back.thickness;
     const tD = materials.drawerBox.thickness;
+    const doorStyle = getUnitDoorStyle(u);
     const isSink = u.unitType === "sink_base";
     const isBelfast = u.unitType === "belfast_sink";
     const isSolidTop = !isSink && !isBelfast && (u.topStyle === "solid_top" || (!u.topStyle && u.unitType === "wall_cabinet"));
@@ -118,7 +122,7 @@ export function calculateProject(state) {
       hardware.carcassFasteners += 16 * Q;
     }
 
-    // Back panel (omitted for sink units for plumbing access)
+    // Back panel
     if (!isSink && !isBelfast) {
       parts.push({
         id: `${u.id}-BACK`, unitId: u.id, label: `${u.label} Back Panel`,
@@ -127,7 +131,7 @@ export function calculateProject(state) {
       });
     }
 
-    // Shelves (skip on sink units)
+    // Shelves
     if (!isSink && !isBelfast && u.shelfCount > 0) {
       const shelfW = internalW - 2;
       const shelfD = usableDepth - rules.shelfSetback;
@@ -140,40 +144,99 @@ export function calculateProject(state) {
       hardware.shelfPins += 4 * u.shelfCount * Q;
     }
 
-    // Vertical zones (custom drawerHeights drive top visible front zone; doors fill remainder below)
+    // Vertical zones
     const hasDrawers = u.drawerCount > 0;
     const hasDoors = u.doorCount > 0;
     const drwHeights = getDrawerHeights(u, effectiveH);
     const drawerZoneH = drwHeights.reduce((sum, h) => sum + h, 0);
     const doorZoneH = hasDoors ? Math.max(0, effectiveH - drawerZoneH) : 0;
 
-    // Doors (Shaker)
+    // Doors
     if (hasDoors && doorZoneH > 0) {
       const doorCount = u.doorCount === 2 ? 2 : 1;
-      const doorW = doorCount === 2
-        ? round1((W - 3 * rules.doorReveal) / 2)
-        : round1(W - 2 * rules.doorReveal);
-      const doorH = round1(doorZoneH - 2 * rules.doorReveal);
-      const railL = round1((doorW - 2 * rules.stileWidth) + 2 * rules.grooveDepth);
-      const panelH = round1((doorH - 2 * rules.railWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
-      const panelW = round1((doorW - 2 * rules.stileWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
-      const hingeNote = doorCount === 2 ? "Double L+R" : `Hinge: ${u.hingeSide === "right" ? "R" : "L"}`;
+      const ffW = doorStyle === "inframe_shaker" ? (rules.inFrameWidth || 25) : 0;
+      const ffRev = doorStyle === "inframe_shaker" ? (rules.inFrameReveal || 2) : 0;
 
-      parts.push({
-        id: `${u.id}-DR-ST`, unitId: u.id, label: `${u.label} Door Stile`,
-        material: materials.frame, length: doorH, width: rules.stileWidth, qty: 2 * doorCount * Q,
-        notes: hingeNote
-      });
-      parts.push({
-        id: `${u.id}-DR-RL`, unitId: u.id, label: `${u.label} Door Rail`,
-        material: materials.frame, length: railL, width: rules.railWidth, qty: 2 * doorCount * Q,
-        notes: `Incl. 2×${rules.grooveDepth}mm tenons`
-      });
-      parts.push({
-        id: `${u.id}-DR-PN`, unitId: u.id, label: `${u.label} Door Centre Panel`,
-        material: materials.panel, length: panelH, width: panelW, qty: doorCount * Q,
-        notes: `${rules.expansionGap}mm expansion gap/side`
-      });
+      if (doorStyle === "inframe_shaker") {
+        const innerW = W - 2 * ffW;
+        const innerH = doorZoneH - 2 * ffW;
+        parts.push({
+          id: `${u.id}-FF-ST`, unitId: u.id, label: `${u.label} Face Frame Stile`,
+          material: materials.frame, length: doorZoneH, width: ffW, qty: 2 * Q,
+          notes: "Flush carcass face frame"
+        });
+        parts.push({
+          id: `${u.id}-FF-RL`, unitId: u.id, label: `${u.label} Face Frame Rail`,
+          material: materials.frame, length: innerW, width: ffW, qty: 2 * Q,
+          notes: "Top + bottom face frame"
+        });
+        const doorW = doorCount === 2
+          ? round1((innerW - 3 * ffRev) / 2)
+          : round1(innerW - 2 * ffRev);
+        const doorH = round1(innerH - 2 * ffRev);
+        const railL = round1((doorW - 2 * rules.stileWidth) + 2 * rules.grooveDepth);
+        const panelH = round1((doorH - 2 * rules.railWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+        const panelW = round1((doorW - 2 * rules.stileWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+
+        parts.push({
+          id: `${u.id}-DR-ST`, unitId: u.id, label: `${u.label} Door Stile`,
+          material: materials.frame, length: doorH, width: rules.stileWidth, qty: 2 * doorCount * Q,
+          notes: "In-frame Shaker"
+        });
+        parts.push({
+          id: `${u.id}-DR-RL`, unitId: u.id, label: `${u.label} Door Rail`,
+          material: materials.frame, length: railL, width: rules.railWidth, qty: 2 * doorCount * Q,
+          notes: `Incl. 2×${rules.grooveDepth}mm tenons`
+        });
+        parts.push({
+          id: `${u.id}-DR-PN`, unitId: u.id, label: `${u.label} Door Centre Panel`,
+          material: materials.panel, length: panelH, width: panelW, qty: doorCount * Q,
+          notes: `${rules.expansionGap}mm expansion gap/side`
+        });
+      } else {
+        const doorW = doorCount === 2
+          ? round1((W - 3 * rules.doorReveal) / 2)
+          : round1(W - 2 * rules.doorReveal);
+        const doorH = round1(doorZoneH - 2 * rules.doorReveal);
+
+        if (doorStyle === "slab") {
+          parts.push({
+            id: `${u.id}-DR-SLAB`, unitId: u.id, label: `${u.label} Slab Door`,
+            material: materials.frame, length: doorH, width: doorW, qty: doorCount * Q,
+            notes: "Single flat panel"
+          });
+          addEdge(materials.frame.name, materials.frame.edgeBandMm || 0.8, 2 * (doorH + doorW) * doorCount * Q);
+        } else if (doorStyle === "jpull") {
+          const edgeFlag = u.unitType === "wall_cabinet" ? "bottom edge J-profile" : "top edge J-profile";
+          parts.push({
+            id: `${u.id}-DR-JPULL`, unitId: u.id, label: `${u.label} J-Pull Door`,
+            material: materials.frame, length: doorH, width: doorW, qty: doorCount * Q,
+            notes: `Route ${edgeFlag}`
+          });
+          addEdge(materials.frame.name, materials.frame.edgeBandMm || 0.8, 2 * (doorH + doorW) * doorCount * Q);
+        } else {
+          const railL = round1((doorW - 2 * rules.stileWidth) + 2 * rules.grooveDepth);
+          const panelH = round1((doorH - 2 * rules.railWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+          const panelW = round1((doorW - 2 * rules.stileWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+          const isReeded = doorStyle === "reeded_shaker";
+
+          parts.push({
+            id: `${u.id}-DR-ST`, unitId: u.id, label: `${u.label} Door Stile`,
+            material: materials.frame, length: doorH, width: rules.stileWidth, qty: 2 * doorCount * Q,
+            notes: doorCount === 2 ? "Double L+R" : `Hinge: ${u.hingeSide === "right" ? "R" : "L"}`
+          });
+          parts.push({
+            id: `${u.id}-DR-RL`, unitId: u.id, label: `${u.label} Door Rail`,
+            material: materials.frame, length: railL, width: rules.railWidth, qty: 2 * doorCount * Q,
+            notes: `Incl. 2×${rules.grooveDepth}mm tenons`
+          });
+          parts.push({
+            id: `${u.id}-DR-PN`, unitId: u.id, label: `${u.label} Door Centre Panel`,
+            material: materials.panel, length: panelH, width: panelW, qty: doorCount * Q,
+            notes: isReeded ? "Reeded / V-grooved panel" : `${rules.expansionGap}mm expansion gap/side`
+          });
+        }
+      }
 
       totalDoors += doorCount * Q;
       const hingesPerDoor = doorH > 900 ? 3 : 2;
@@ -181,7 +244,7 @@ export function calculateProject(state) {
       hardware.mountingPlates += hingesPerDoor * doorCount * Q;
     }
 
-    // Drawers — visible front drives Shaker vs. Slab; internal box sits shorter behind it
+    // Drawers
     if (hasDrawers) {
       const runnerLen = pickRunnerLength(usableDepth);
       const boxOuterW = round1(internalW - 2 * rules.slideClearancePerSide);
@@ -192,12 +255,13 @@ export function calculateProject(state) {
         const frontW = round1(W - 2 * rules.doorReveal);
         const frontH = round1(zoneH - 2 * rules.doorReveal);
         const boxH = Math.max(70, Math.round(frontH - 50));
-        const useShaker = isShakerDrawerFront(frontH, rules.railWidth);
+        const useShaker = isShakerDrawerFront(frontH, rules.railWidth, doorStyle);
 
         if (useShaker) {
           const railL = round1((frontW - 2 * rules.stileWidth) + 2 * rules.grooveDepth);
           const panelH = round1((frontH - 2 * rules.railWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
           const panelW = round1((frontW - 2 * rules.stileWidth) + 2 * (rules.grooveDepth - rules.expansionGap));
+          const isReeded = doorStyle === "reeded_shaker";
 
           parts.push({
             id: `${u.id}-DRW${dNum}-ST`, unitId: u.id,
@@ -215,17 +279,17 @@ export function calculateProject(state) {
             id: `${u.id}-DRW${dNum}-PN`, unitId: u.id,
             label: `${u.label} Drawer ${dNum} Centre Panel`,
             material: materials.panel, length: panelH, width: panelW, qty: 1 * Q,
-            notes: `${rules.expansionGap}mm expansion gap/side`
+            notes: isReeded ? "Reeded / V-grooved panel" : `${rules.expansionGap}mm expansion gap/side`
           });
         } else {
+          const isJpull = doorStyle === "jpull";
           parts.push({
-            id: `${u.id}-DRW${dNum}-FR`, unitId: u.id,
-            label: `${u.label} ${isSink ? "False " : ""}Drawer ${dNum} Slab Front`,
+            id: `${u.id}-DRW${dNum}-${isJpull ? "JPULL" : "SLAB"}`, unitId: u.id,
+            label: `${u.label} ${isSink ? "False " : ""}Drawer ${dNum} ${isJpull ? "J-Pull" : "Slab"} Front`,
             material: materials.frame, length: frontW, width: frontH, qty: 1 * Q,
-            notes: isSink
-              ? "Fixed false front (sink bowl behind)"
-              : `Slab front (too shallow for ${rules.railWidth}mm Shaker rails)`
+            notes: isSink ? "Fixed false front" : (isJpull ? "Top-edge J-profile" : "Flat slab front")
           });
+          addEdge(materials.frame.name, materials.frame.edgeBandMm || 0.8, 2 * (frontW + frontH) * Q);
         }
 
         if (!isSink) {
