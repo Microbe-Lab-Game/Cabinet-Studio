@@ -1,4 +1,3 @@
-// Shared 3D isometric helper — clean exploded Part-ID workshop diagrams
 function createIso(vw, vh, W, H, D, padX = 36, padTop = 22, padBtm = 22) {
   const cos = 0.866, sin = 0.42;
   const proj = (x, y, z) => [x * cos + z * cos * 0.55, -y - z * sin * 0.55];
@@ -62,13 +61,12 @@ function findPartId(unitParts, suffix, fallback) {
   return match ? match.id : fallback;
 }
 
-// --- Section 1: Exploded Carcass View ---
-
 function svgCarcassExploded(u, unitParts) {
   const isSink = u.unitType === "sink_base";
   const isBelfast = u.unitType === "belfast_sink";
   const isSolidTop = !isSink && !isBelfast && (u.topStyle === "solid_top" || (!u.topStyle && u.unitType === "wall_cabinet"));
   const hasShelf = !isSink && !isBelfast && u.shelfCount > 0;
+  const hasFaceFrame = unitParts.some(p => p.id.endsWith("-FF-ST"));
 
   const sideId = findPartId(unitParts, "-SIDE", `${u.id}-SIDE`);
   const btmId = findPartId(unitParts, "-BTM", `${u.id}-BTM`);
@@ -79,6 +77,8 @@ function svgCarcassExploded(u, unitParts) {
   const strRId = findPartId(unitParts, "-STR-R", `${u.id}-STR-R`);
   const apronId = findPartId(unitParts, "-APRON", `${u.id}-APRON`);
   const deckId = findPartId(unitParts, "-DECK", `${u.id}-DECK`);
+  const ffStId = findPartId(unitParts, "-FF-ST", `${u.id}-FF-ST`);
+  const ffRlId = findPartId(unitParts, "-FF-RL", `${u.id}-FF-RL`);
 
   const iso = createIso(440, 250, 300, 195, 130, 96, 20, 20);
 
@@ -105,6 +105,14 @@ function svgCarcassExploded(u, unitParts) {
                 ${iso.box(46, 152, 0, 208, 14, 24, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.95, 0.96)}
               `}
 
+        ${hasFaceFrame ? `
+          ${iso.box(46, 0, -14, 16, 166, 10, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.9, 0.9)}
+          ${iso.box(238, 0, -14, 16, 166, 10, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.9, 0.9)}
+          ${iso.box(62, 150, -14, 176, 16, 10, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.9, 0.9)}
+          ${iso.callout(76, 36, 54, 120, -14, ffStId, "end")}
+          ${iso.callout(350, 22, 180, 158, -14, ffRlId, "start")}
+        ` : ""}
+
         ${iso.box(286, 0, 0, 14, 166, 110, PLY.front, PLY.side, PLY.top, PLY.stroke, 0.95, 0.94)}
 
         ${iso.callout(76, 86, 7, 100, 10, sideId, "end")}
@@ -129,14 +137,13 @@ function svgCarcassExploded(u, unitParts) {
   `;
 }
 
-// --- Section 2: Exploded Drawer Box + Matching Front Panel (Slab or Shaker) ---
-
 function svgDrawerExploded(u, unitParts, dNum = 1) {
   const isSink = u.unitType === "sink_base";
   const prefix = `-DRW${dNum}`;
   const isShaker = unitParts.some(p => p.id.endsWith(`${prefix}-ST`));
+  const isJpull = unitParts.some(p => p.id.endsWith(`${prefix}-JPULL`));
 
-  const frId = findPartId(unitParts, `${prefix}-FR`, `${u.id}${prefix}-FR`);
+  const frId = findPartId(unitParts, `${prefix}-${isJpull ? "JPULL" : "SLAB"}`, `${u.id}${prefix}-SLAB`);
   const stId = findPartId(unitParts, `${prefix}-ST`, `${u.id}${prefix}-ST`);
   const rlId = findPartId(unitParts, `${prefix}-RL`, `${u.id}${prefix}-RL`);
   const pnId = findPartId(unitParts, `${prefix}-PN`, `${u.id}${prefix}-PN`);
@@ -148,7 +155,7 @@ function svgDrawerExploded(u, unitParts, dNum = 1) {
 
   return `
     <div class="diagram-card" style="padding:12px;">
-      <h4 style="margin:0 0 8px;font-size:13px;color:#0f172a;">Drawer ${dNum} — ${isShaker ? "Shaker Front" : "Slab Front"} &amp; Box IDs</h4>
+      <h4 style="margin:0 0 8px;font-size:13px;color:#0f172a;">Drawer ${dNum} — ${isShaker ? "Shaker Front" : (isJpull ? "J-Pull Front" : "Slab Front")} &amp; Box IDs</h4>
       <svg viewBox="0 0 440 225" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
         ${!isSink ? `
           ${iso.box(24, 14, 28, 242, 6, 124, PLY.inner, PLY.back, PLY.top, "#57534e", 0.8, 0.92)}
@@ -183,14 +190,27 @@ function svgDrawerExploded(u, unitParts, dNum = 1) {
   `;
 }
 
-// --- Section 3: Exploded Shaker Door View ---
-
 function svgDoorExploded(u, unitParts) {
+  const slabId = findPartId(unitParts, "-DR-SLAB", null);
+  const jpullId = findPartId(unitParts, "-DR-JPULL", null);
+  const singleId = slabId || jpullId;
+  const iso = createIso(440, 225, 260, 195, 45, 108, 18, 18);
+
+  if (singleId) {
+    return `
+      <div class="diagram-card" style="padding:12px;">
+        <h4 style="margin:0 0 8px;font-size:13px;color:#0f172a;">Door — Single Panel ID</h4>
+        <svg viewBox="0 0 440 225" style="width:100%;background:#ffffff;border:1px solid #e7e5e4;border-radius:4px;">
+          ${iso.box(24, 0, 0, 212, 178, 16, "#f5ede2", PLY.side, "#faf5ef", "#0284c7", 0.95, 0.96)}
+          ${iso.callout(342, 110, 180, 92, 16, singleId, "start")}
+        </svg>
+      </div>
+    `;
+  }
+
   const stId = findPartId(unitParts, "-DR-ST", `${u.id}-DR-ST`);
   const rlId = findPartId(unitParts, "-DR-RL", `${u.id}-DR-RL`);
   const pnId = findPartId(unitParts, "-DR-PN", `${u.id}-DR-PN`);
-
-  const iso = createIso(440, 225, 260, 195, 45, 108, 18, 18);
 
   return `
     <div class="diagram-card" style="padding:12px;">
@@ -211,8 +231,6 @@ function svgDoorExploded(u, unitParts) {
     </div>
   `;
 }
-
-// --- Main Guide Builder ---
 
 export function buildAssemblyGuide(state, calc) {
   const steps = [];
