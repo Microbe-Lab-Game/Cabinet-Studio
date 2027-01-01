@@ -1,4 +1,4 @@
-import { UNIT_TYPE_META, AVAILABLE_TOOLS, DOMINO_SIZES, createDefaultState } from "./config.js";
+import { UNIT_TYPE_META, DOOR_STYLES, HANDLE_STYLES, FINISH_PRESETS, AVAILABLE_TOOLS, DOMINO_SIZES, createDefaultState } from "./config.js";
 import { calculateProject, getDrawerHeights } from "./engine.js";
 import { runSheetNesting } from "./nest.js";
 import { buildAssemblyGuide } from "./guide.js";
@@ -24,12 +24,14 @@ function renderSidebar() {
       <div class="field"><label>Slide Clear/Side</label><input type="number" step="0.1" data-rule="slideClearancePerSide" value="${r.slideClearancePerSide}"></div>
     </div>
 
-    <h3>Shaker Door Rules (mm)</h3>
+    <h3>Door &amp; Frame Rules (mm)</h3>
     <div class="field-grid">
       <div class="field"><label>Stile Width</label><input type="number" data-rule="stileWidth" value="${r.stileWidth}"></div>
       <div class="field"><label>Rail Width</label><input type="number" data-rule="railWidth" value="${r.railWidth}"></div>
       <div class="field"><label>Groove Depth</label><input type="number" data-rule="grooveDepth" value="${r.grooveDepth}"></div>
       <div class="field"><label>Expansion Gap</label><input type="number" data-rule="expansionGap" value="${r.expansionGap}"></div>
+      <div class="field"><label>In-Frame W</label><input type="number" data-rule="inFrameWidth" value="${r.inFrameWidth || 25}"></div>
+      <div class="field"><label>In-Frame Gap</label><input type="number" step="0.5" data-rule="inFrameReveal" value="${r.inFrameReveal || 2}"></div>
     </div>
 
     <h3>Materials by Role</h3>
@@ -80,6 +82,7 @@ function renderActiveTab(calc) {
         const mismatch = u.construction !== meta.suggestedConstruction;
         const isSinkUnit = u.unitType === "sink_base" || u.unitType === "belfast_sink";
         const effectiveTop = u.topStyle || (u.unitType === "wall_cabinet" ? "solid_top" : "stretchers");
+        const effectiveDoorStyle = u.doorStyle || "shaker";
         return `
           <div class="card">
             <div class="unit-row">
@@ -103,6 +106,11 @@ function renderActiveTab(calc) {
                 <select data-u-idx="${idx}" data-u-key="topStyle" ${isSinkUnit ? "disabled" : ""}>
                   <option value="stretchers" ${effectiveTop === "stretchers" ? "selected" : ""}>Stretchers</option>
                   <option value="solid_top" ${effectiveTop === "solid_top" ? "selected" : ""}>Solid Top</option>
+                </select>
+              </div>
+              <div class="field"><label>Front Style</label>
+                <select data-u-idx="${idx}" data-u-key="doorStyle">
+                  ${Object.entries(DOOR_STYLES).map(([k, v]) => `<option value="${k}" ${effectiveDoorStyle === k ? "selected" : ""}>${v.label}</option>`).join("")}
                 </select>
               </div>
               <div class="field"><label>Doors</label>
@@ -163,8 +171,24 @@ function renderActiveTab(calc) {
             </select>
           </label>
         ` : ""}
+        <label class="chk">View Style:
+          <select id="viewStyleSelect" style="width:auto;margin-left:6px;">
+            <option value="rendered" ${(state.viewStyle || "rendered") === "rendered" ? "selected" : ""}>Rendered Finish</option>
+            <option value="blueprint" ${state.viewStyle === "blueprint" ? "selected" : ""}>CAD Blueprint</option>
+          </select>
+        </label>
+        <label class="chk">Finish:
+          <select id="finishPresetSelect" style="width:auto;margin-left:6px;">
+            ${Object.entries(FINISH_PRESETS).map(([k, v]) => `<option value="${k}" ${state.finishPreset === k ? "selected" : ""}>${v.label}</option>`).join("")}
+          </select>
+        </label>
+        <label class="chk">Handles:
+          <select id="handleStyleSelect" style="width:auto;margin-left:6px;">
+            ${Object.entries(HANDLE_STYLES).map(([k, v]) => `<option value="${k}" ${state.handleStyle === k ? "selected" : ""}>${v.label}</option>`).join("")}
+          </select>
+        </label>
         <label class="chk">Open Doors &amp; Drawers:
-          <input id="openSlider" type="range" min="0" max="1" step="0.02" value="${state.openAmount}" style="width:160px;margin-left:8px;">
+          <input id="openSlider" type="range" min="0" max="1" step="0.02" value="${state.openAmount}" style="width:140px;margin-left:6px;">
         </label>
         <button id="btnResetView" class="btn secondary">Reset View</button>
         <span class="badge">Drag: orbit &bull; Shift+Drag / Right-Drag: pan &bull; Wheel: zoom</span>
@@ -355,7 +379,7 @@ tabContent.addEventListener("click", e => {
     state.units.push({
       id: `U${nextNum}`, label: `Unit ${nextNum}`, qty: 1, unitType: "base_cupboard",
       width: 600, height: 720, depth: 560, construction: "full_height_sides",
-      topStyle: "stretchers", doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
+      topStyle: "stretchers", doorStyle: "shaker", doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
     });
     renderAll();
   }
@@ -396,6 +420,24 @@ tabContent.addEventListener("input", e => {
   if (t.id === "selectedUnitSelect") {
     state.selectedUnitId = t.value;
     renderAll();
+    return;
+  }
+  if (t.id === "viewStyleSelect") {
+    state.viewStyle = t.value;
+    const canvas = document.getElementById("wireframeCanvas");
+    if (canvas) renderWireframe(canvas, state, rotY, rotX, zoom, panX, panY);
+    return;
+  }
+  if (t.id === "finishPresetSelect") {
+    state.finishPreset = t.value;
+    const canvas = document.getElementById("wireframeCanvas");
+    if (canvas) renderWireframe(canvas, state, rotY, rotX, zoom, panX, panY);
+    return;
+  }
+  if (t.id === "handleStyleSelect") {
+    state.handleStyle = t.value;
+    const canvas = document.getElementById("wireframeCanvas");
+    if (canvas) renderWireframe(canvas, state, rotY, rotX, zoom, panX, panY);
     return;
   }
   if (t.dataset.drwIdx !== undefined) {
