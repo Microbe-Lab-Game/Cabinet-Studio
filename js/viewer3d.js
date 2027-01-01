@@ -263,7 +263,7 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
       for (let d = 0; d < doorCount; d++) {
         const dx = doorCount === 2 ? areaX + reveal + d * (doorW + reveal) : areaX + reveal;
         const dy = reveal;
-        const dz = isInFrame ? u.depth - 8 : u.depth;
+        const dz = isInFrame ? u.depth - Math.max(8, tF * 0.5) : u.depth + 1.5;
 
         const isRightHinged = doorCount === 2 ? d === 1 : u.hingeSide === "right";
         const hingePivot = { x: isRightHinged ? dx + doorW : dx, z: dz };
@@ -303,7 +303,7 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
         const frontH = eachH - 2 * rules.doorReveal;
         const frontW = u.width - 2 * rules.doorReveal;
         const dy = curTopY - eachH + rules.doorReveal;
-        const frontZ = u.depth + slideOut;
+        const frontZ = u.depth + slideOut + (isSink ? 0 : 1.5);
         const boxH = Math.max(60, frontH - 50);
 
         if (!isSink) {
