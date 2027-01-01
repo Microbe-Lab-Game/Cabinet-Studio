@@ -65,6 +65,68 @@ export const UNIT_TYPE_META = {
   }
 };
 
+export const DOOR_STYLES = {
+  shaker: { label: "Shaker (5-Piece)" },
+  slab: { label: "Slab / Flat" },
+  jpull: { label: "Handleless J-Pull" },
+  reeded_shaker: { label: "Beaded / Reeded Shaker" },
+  inframe_shaker: { label: "In-Frame Shaker" }
+};
+
+export const HANDLE_STYLES = {
+  none: { label: "None" },
+  bar_pull: { label: "Bar Pull" },
+  cup_pull: { label: "Cup Pull" }
+};
+
+export const FINISH_PRESETS = {
+  birch_mdf: {
+    label: "Raw Birch & MDF",
+    carcass: "#e6d3bd",
+    carcassEdge: "#d5b895",
+    front: "#f5efe6",
+    frontStroke: "#57534e",
+    recess: "#e7dfd3",
+    handle: "#334155"
+  },
+  sage_green: {
+    label: "Heritage Sage Green",
+    carcass: "#e5dec9",
+    carcassEdge: "#cbbba0",
+    front: "#8fa392",
+    frontStroke: "#2f3e34",
+    recess: "#798e7c",
+    handle: "#292524"
+  },
+  cashmere: {
+    label: "Cashmere",
+    carcass: "#e6d3bd",
+    carcassEdge: "#d5b895",
+    front: "#d8cfc4",
+    frontStroke: "#44403c",
+    recess: "#c5bab0",
+    handle: "#1c1917"
+  },
+  navy_blue: {
+    label: "Navy Blue",
+    carcass: "#e6d3bd",
+    carcassEdge: "#d5b895",
+    front: "#2b3d54",
+    frontStroke: "#0f172a",
+    recess: "#202f42",
+    handle: "#d6b36a"
+  },
+  natural_oak: {
+    label: "Natural Oak",
+    carcass: "#dfc5a3",
+    carcassEdge: "#c9a679",
+    front: "#cfa676",
+    frontStroke: "#452c14",
+    recess: "#ba8f5e",
+    handle: "#1e293b"
+  }
+};
+
 export const AVAILABLE_TOOLS = [
   { id: "track_saw", label: "Track / Plunge Saw" },
   { id: "table_saw", label: "Table Saw" },
@@ -89,6 +151,9 @@ export function createDefaultState() {
   return {
     activeTab: "builder",
     viewMode: "all",
+    viewStyle: "rendered",
+    finishPreset: "sage_green",
+    handleStyle: "bar_pull",
     selectedUnitId: "U1",
     openAmount: 0,
     rules: {
@@ -101,12 +166,14 @@ export function createDefaultState() {
       stileWidth: 70,
       railWidth: 70,
       grooveDepth: 10,
-      expansionGap: 1
+      expansionGap: 1,
+      inFrameWidth: 25,
+      inFrameReveal: 2
     },
     materials: {
       carcass: { id: "carcass", role: "Carcass", name: "22mm Birch Ply", thickness: 22, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 },
       back: { id: "back", role: "Back Panel", name: "9mm Ply", thickness: 9, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
-      frame: { id: "frame", role: "Door Stiles/Rails", name: "18mm MDF", thickness: 18, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
+      frame: { id: "frame", role: "Door Stiles/Rails", name: "18mm MDF", thickness: 18, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 },
       panel: { id: "panel", role: "Door Centre Panel", name: "9mm Ply", thickness: 9, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0 },
       drawerBox: { id: "drawerBox", role: "Drawer Box", name: "15mm Birch Ply", thickness: 15, sheetLength: 2440, sheetWidth: 1220, hasGrain: false, edgeBandMm: 0.8 }
     },
@@ -116,18 +183,18 @@ export function createDefaultState() {
       {
         id: "U1", label: "Standard Cupboard", qty: 1, unitType: "base_cupboard",
         width: 600, height: 720, depth: 560, construction: "full_height_sides",
-        topStyle: "stretchers", doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
+        topStyle: "stretchers", doorStyle: "shaker", doorCount: 1, hingeSide: "left", drawerCount: 0, shelfCount: 1
       },
       {
         id: "U2", label: "3-Drawer Bank", qty: 1, unitType: "drawer_bank",
         width: 800, height: 720, depth: 560, construction: "full_height_sides",
-        topStyle: "stretchers", doorCount: 0, hingeSide: "left", drawerCount: 3, shelfCount: 0,
+        topStyle: "stretchers", doorStyle: "shaker", doorCount: 0, hingeSide: "left", drawerCount: 3, shelfCount: 0,
         drawerHeights: [140, 140, 440]
       },
       {
         id: "U3", label: "Double Cupboard", qty: 1, unitType: "base_cupboard",
         width: 1000, height: 720, depth: 560, construction: "full_height_sides",
-        topStyle: "stretchers", doorCount: 2, hingeSide: "left", drawerCount: 0, shelfCount: 1
+        topStyle: "stretchers", doorStyle: "shaker", doorCount: 2, hingeSide: "left", drawerCount: 0, shelfCount: 1
       }
     ]
   };
