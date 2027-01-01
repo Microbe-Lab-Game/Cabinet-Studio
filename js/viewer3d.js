@@ -263,7 +263,7 @@ export function renderWireframe(canvas, state, rotY = 0.55, rotX = 0.35, zoom = 
       for (let d = 0; d < doorCount; d++) {
         const dx = doorCount === 2 ? areaX + reveal + d * (doorW + reveal) : areaX + reveal;
         const dy = reveal;
-        const dz = isInFrame ? u.depth - 4 : u.depth;
+        const dz = isInFrame ? u.depth - 8 : u.depth;
 
         const isRightHinged = doorCount === 2 ? d === 1 : u.hingeSide === "right";
         const hingePivot = { x: isRightHinged ? dx + doorW : dx, z: dz };
